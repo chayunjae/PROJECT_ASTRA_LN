@@ -3,18 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "check": "tsc --noEmit",
     "build": "npm run check && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --experimental-strip-types --test test/*.test.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "verify": "npm run build && npm test && node tools/city/export.mjs && playwright test",
+    "test:release": "set AFTERLINE_RELEASE=1&& playwright test",
+    "test:edge": "set AFTERLINE_RELEASE=1&& set AFTERLINE_EDGE=1&& playwright test"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "5.3.1",
     "@fontsource/ibm-plex-mono": "5.3.2",
+    "pretendard": "1.3.9",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.187.0"
