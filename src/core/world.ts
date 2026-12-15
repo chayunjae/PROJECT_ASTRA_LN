@@ -198,7 +198,7 @@ export class World {
     return result
   }
 
-  // The block has a clear margin of at least one metre on every edge.
+  // Static collision geometry is inset from cell boundaries so local checks need one block.
   blocked(point: Point, radius: number, dynamic = true) {
     if (this.state.defense && (Math.abs(point.x) + radius > defenseLimit || Math.abs(point.z) + radius > defenseLimit)) return true
     const block = this.at(point)
