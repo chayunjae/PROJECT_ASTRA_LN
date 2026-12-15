@@ -1,0 +1,169 @@
+import { Group, Mesh, MeshStandardMaterial, type Object3D, type Scene } from 'three'
+import { dist2, type Point } from '../core/math.ts'
+import type { Run } from '../core/state.ts'
+import { type Block, type Prop } from '../core/world.ts'
+import type { CityKit } from './city/index.ts'
+
+interface BuildingSection {
+  mesh: Mesh
+  solid: MeshStandardMaterial
+  glass: MeshStandardMaterial
+  amount: number
+  interior: boolean
+}
+interface Chunk {
+  block: Block
+  root: Group
+  walls: BuildingSection[]
+  objects: { prop: Prop; mesh: Object3D }[]
+  lights: Point[]
+}
+
+export class Town {
+  readonly lamps: Point[] = []
+  readonly vehicles = new Group()
+  private readonly vehiclePool = new Map<string, Object3D>()
+  private readonly chunks = new Map<string, Chunk>()
+  private readonly scene: Scene
+  private readonly kit: CityKit
+  private source: Run | null = null
+  private activeCenter = ''
+
+  constructor(scene: Scene, kit: CityKit) {
+    this.scene = scene
+    this.kit = kit
+    this.scene.add(this.vehicles)
+  }
+
+  private mount(block: Block) {
+    const root = new Group()
+    const chunk: Chunk = { root, block, walls: [], objects: [], lights: [] }
+    root.position.set(block.x, 0, block.z)
+    root.add(this.kit.ground(block.district, block.variant))
+    if (block.building) {
+      const building = this.kit.building(block.building, block.variant, block.district)
+      root.add(building.root)
+      for (const surface of [...building.fade, ...building.outsideOccluders]) {
+        surface.traverse(node => {
+          if (!(node instanceof Mesh)) return
+          const solid = node.material as MeshStandardMaterial
+          const glass = solid.clone()
+          glass.transparent = true
+          glass.depthWrite = false
+          chunk.walls.push({ mesh: node, solid, glass, amount: 1, interior: building.outsideOccluders.includes(surface) })
+        })
+      }
+    }
+    for (const prop of block.props) {
+      const mesh = this.kit.prop(prop.kind, prop.variant)
+      mesh.position.set(prop.x - block.x, prop.indoor ? .1 : .039, prop.z - block.z)
+      mesh.rotation.y = prop.yaw
+      root.add(mesh)
+      chunk.objects.push({ prop, mesh })
+      if (prop.kind === 'lamp') chunk.lights.push({ x: prop.x + .95, z: prop.z + .95 })
+    }
+    this.scene.add(root)
+    this.chunks.set(block.id, chunk)
+    return chunk
+  }
+
+  private unmount(chunk: Chunk) {
+    chunk.root.removeFromParent()
+    for (const wall of chunk.walls) wall.glass.dispose()
+    this.chunks.delete(chunk.block.id)
+  }
+
+  private stream(run: Run, extent: number) {
+    const p = run.state.player
+    const key = Math.floor(p.x / 4) + ':' + Math.floor(p.z / 4) + ':' + Math.ceil(extent)
+    if (key === this.activeCenter) return
+    this.activeCenter = key
+    const wanted = new Set<string>()
+    this.lamps.length = 0
+    for (const block of run.world.around(p, extent + 6)) {
+      wanted.add(block.id)
+      const chunk = this.chunks.get(block.id) ?? this.mount(block)
+      this.lamps.push(...chunk.lights)
+    }
+    for (const chunk of this.chunks.values()) if (!wanted.has(chunk.block.id)) this.unmount(chunk)
+    this.lamps.sort((a,b) => dist2(a,p) - dist2(b,p))
+  }
+
+  private updateCars(run: Run) {
+    const s = run.state
+    const p = s.player
+    const active = new Set<string>()
+    const draw = (id: string, at: Point, angle: number, van: boolean) => {
+      if (dist2(at, p) > 44 * 44) return
+      active.add(id)
+      let model = this.vehiclePool.get(id)
+      if (!model) {
+        const [key, index] = id.split(':')
+        const block = run.world.blocks.get(key)
+        const source = block?.props[Number(index)]
+        model = this.kit.prop(van || source?.kind === 'van' ? 'van' : 'car', source?.variant ?? 0)
+        this.vehiclePool.set(id, model)
+        this.vehicles.add(model)
+      }
+      model.position.set(at.x, .038, at.z)
+      model.rotation.y = angle
+    }
+    if (p.vehicle) draw(p.vehicle, p, p.angle, false)
+    for (const car of s.parked) draw(car.id, car, car.angle, car.van)
+    for (const [key, obj] of this.vehiclePool) {
+      if (active.has(key)) continue
+      obj.removeFromParent()
+      this.vehiclePool.delete(key)
+    }
+  }
+
+  update(run: Run, dt: number, extent: number) {
+    if (this.source !== run) {
+      this.reset()
+      this.source = run
+    }
+    const p = run.state.player
+    const indoor = run.world.interior(p)
+    this.stream(run, extent)
+    for (const chunk of this.chunks.values()) {
+      const b = chunk.block
+      const inBuilding = indoor === b
+      // Intersect the camera ray through the actor with the building footprint.
+      const dx = b.x - p.x
+      const dz = b.z - p.z
+      const near = Math.max(0, dx - 6.45, dz - 6.45)
+      const far = Math.min(dx + 6.45, dz + 6.45)
+      const rise = b.building === 'warehouse' ? 4.87 : b.building === 'workshop' ? 5.27 :
+        b.building === 'apartments' ? 9.1 : 6.42
+      const occluding = !inBuilding && far > near && near * 1.027 + .54 < rise
+      for (const wall of chunk.walls) {
+        const target = occluding ? .085 : inBuilding && !wall.interior ? 0 : 1
+        wall.amount += (target - wall.amount) * Math.min(1, dt * 13)
+        if (Math.abs(wall.amount - target) < .009) wall.amount = target
+        wall.mesh.visible = wall.amount > .01
+        wall.mesh.castShadow = wall.amount > .8
+        wall.glass.opacity = wall.amount
+        wall.mesh.material = wall.amount < .99 ? wall.glass : wall.solid
+      }
+      for (const obj of chunk.objects) {
+        obj.mesh.visible = run.world.intact(obj.prop) && (!obj.prop.indoor || inBuilding)
+      }
+    }
+    this.updateCars(run)
+  }
+
+  reset() {
+    this.source = null
+    this.activeCenter = ''
+    for (const chunk of this.chunks.values()) this.unmount(chunk)
+    this.vehiclePool.clear()
+    this.vehicles.clear()
+    this.lamps.length = 0
+  }
+
+  dispose() {
+    this.reset()
+    this.vehicles.removeFromParent()
+    this.kit.dispose()
+  }
+}
