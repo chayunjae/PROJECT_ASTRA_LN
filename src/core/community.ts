@@ -73,7 +73,9 @@ export function recruit(run: Run, person: Person) {
     s.event = null
   }
   effect(run, person, 'heal', { cue: 'rescue' })
-  effect(run, person, 'sound', { cue: 'voice', id: person.role === 'medic' ? 'doctor' : 'courier' })
+  effect(run, person, 'sound', { cue: 'voice', id: {
+    medic: 'doctor', scout: 'soldier', mechanic: 'engineer', grower: 'courier', trader: 'police',
+  }[person.role] })
   return true
 }
 

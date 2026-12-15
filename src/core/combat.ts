@@ -299,6 +299,7 @@ export function skill(run: Run) {
 function friendlyBlast(run: Run, h: Hazard) {
   const s = run.state
   const area = h.kind === 'fire'
+  if (area) effect(run, h, 'sound', { cue: 'fire', power: .6 })
   for (const enemy of s.enemies) {
     if (enemy.hp <= 0 || dist2(h, enemy) > h.radius * h.radius) continue
     if (!run.world.clear(h, enemy) && dist2(h, enemy) > 1) continue

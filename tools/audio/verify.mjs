@@ -65,7 +65,15 @@ try {
   })
   await page.goto(origin)
   await page.click('button')
-  await page.waitForFunction(() => window.bank?.beds.size === 9 && bank.ctx.state === 'running')
+  try {
+    await page.waitForFunction(() => window.bank?.beds.size === 9 && bank.ctx.state === 'running')
+  } catch (err) {
+    console.error('Startup diagnostic', errors, await page.evaluate(() => ({
+      state: window.bank?.ctx?.state, beds: window.bank?.beds.size,
+      rate: window.bank?.ctx?.sampleRate, hidden: document.hidden,
+    })))
+    throw err
+  }
   const readings = await page.evaluate(async () => {
     const wait = duration => new Promise(resolve => setTimeout(resolve, duration))
     const measure = async (duration, act = () => {}) => {
