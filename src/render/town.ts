@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshStandardMaterial, type Object3D, type Scene } from 'three'
+import { Group, Mesh, MeshStandardMaterial, type Object3D, type Scene, type Camera, type WebGLRenderer, type BufferGeometry } from 'three'
 import { dist2, type Point } from '../core/math.ts'
 import type { Run } from '../core/state.ts'
 import { type Block, type Prop } from '../core/world.ts'
@@ -18,6 +18,7 @@ interface Chunk {
   walls: BuildingSection[]
   objects: { prop: Prop; mesh: Object3D }[]
   lights: Point[]
+  clearUntil: number
 }
 
 export class Town {
@@ -25,6 +26,8 @@ export class Town {
   readonly vehicles = new Group()
   private readonly vehiclePool = new Map<string, Object3D>()
   private readonly chunks = new Map<string, Chunk>()
+  // One shader reference per atlas surface, independent of streamed block lifetimes.
+  private readonly cutaways = new Map<MeshStandardMaterial, Mesh<BufferGeometry, MeshStandardMaterial>>()
   private readonly scene: Scene
   private readonly kit: CityKit
   private source: Run | null = null
@@ -38,7 +41,7 @@ export class Town {
 
   private mount(block: Block) {
     const root = new Group()
-    const chunk: Chunk = { root, block, walls: [], objects: [], lights: [] }
+    const chunk: Chunk = { root, block, walls: [], objects: [], lights: [], clearUntil: 0 }
     root.position.set(block.x, 0, block.z)
     root.add(this.kit.ground(block.district, block.variant))
     const fadeSurface = (surface: Object3D, interior = false) => {
@@ -48,6 +51,7 @@ export class Town {
         const glass = solid.clone()
         glass.transparent = true
         glass.depthWrite = false
+        if (!this.cutaways.has(solid)) this.cutaways.set(solid, new Mesh(node.geometry, glass.clone()))
         chunk.walls.push({ mesh: node, solid, glass, amount: 1, interior })
       })
     }
@@ -75,6 +79,12 @@ export class Town {
     this.scene.add(root)
     this.chunks.set(block.id, chunk)
     return chunk
+  }
+
+  async prepareCutaways(renderer: WebGLRenderer, camera: Camera) {
+    // Opaque and translucent surfaces use different shaders. Use the real city
+    // geometry and lights to compile the latter even when every roof starts solid.
+    for (const mesh of this.cutaways.values()) await renderer.compileAsync(mesh, camera, this.scene)
   }
 
   private unmount(chunk: Chunk) {
@@ -128,7 +138,8 @@ export class Town {
   }
 
   update(run: Run, dt: number, extent: number, preview?: Point) {
-    if (this.source !== run) {
+    const entering = this.source !== run
+    if (entering) {
       this.reset()
       this.source = run
     }
@@ -140,6 +151,15 @@ export class Town {
     // A cutaway should also cover a planned or built object in the foreground.
     for (const o of run.state.structures) {
       if(o.hp>0 && dist2(o,p)<=46 && run.world.interior(o)===indoor)focus.push(o)
+    }
+    // A low roof can hide a nearby attacker before it reaches the player's feet.
+    // Only consider live, foreground actors on the same floor, never a whole horde.
+    for (const mob of run.state.enemies) {
+      if(mob.hp>0 && mob.x+mob.z>p.x+p.z && dist2(mob,p)<11.56 && run.world.interior(mob)===indoor)
+        focus.push(mob)
+    }
+    for (const person of run.state.people) {
+      if(person.hp>0 && dist2(person,p)<5 && run.world.interior(person)===indoor)focus.push(person)
     }
     for (const chunk of this.chunks.values()) {
       const b = chunk.block
@@ -158,9 +178,13 @@ export class Town {
         const far=Math.min(dx+6.45, dz+6.45)
         return far>near && near*1.027+.45 < rise+.3
       })
+      // Hold through brief knockback so the cutaway doesn't flutter between hits.
+      if(occluding)chunk.clearUntil=run.state.time+.32
+      const clear=!inBuilding && run.state.time<chunk.clearUntil
       for (const wall of chunk.walls) {
-        const target = occluding ? .085 : inBuilding && !wall.interior ? 0 : 1
-        wall.amount += (target - wall.amount) * Math.min(1, dt * 13)
+        const target = clear ? .085 : inBuilding && !wall.interior ? 0 : 1
+        if (entering) wall.amount = target
+        else wall.amount += (target - wall.amount) * Math.min(1, dt * 13)
         if (Math.abs(wall.amount - target) < .009) wall.amount = target
         wall.mesh.visible = wall.amount > .01
         wall.mesh.castShadow = wall.amount > .8
@@ -185,6 +209,8 @@ export class Town {
 
   dispose() {
     this.reset()
+    for (const mesh of this.cutaways.values()) mesh.material.dispose()
+    this.cutaways.clear()
     this.vehicles.removeFromParent()
     this.kit.dispose()
   }

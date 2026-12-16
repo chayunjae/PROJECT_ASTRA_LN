@@ -649,3 +649,61 @@ test('movement follows held keys across level and map panels, then stops on blur
     await page.keyboard.up('Shift')
   }
 })
+
+test('a foreground workshop uncovers an approaching attacker and closes after the threat leaves',async({page})=>{
+  await begin(page)
+  await place(page,0,0)
+  const roof=()=>page.evaluate(()=>{
+    const town=(window.afterline.view as unknown as {town:{chunks:Map<string,{walls:{interior:boolean;amount:number}[]}>}}).town
+    const id=window.afterline.sim!.world.cell(0,0).id
+    return town.chunks.get(id)!.walls.find(w=>!w.interior)!.amount
+  })
+  await page.evaluate(()=>{
+    const s=window.afterline.sim!.state
+    s.enemies.length=0
+    s.nextSpawn=s.time+10
+    s.player.attackAt=s.time+8
+  })
+  await expect.poll(roof).toBeGreaterThan(.95)
+  await page.evaluate(async()=>{
+    const path='/src/core/enemyAI.ts'
+    const {spawnEnemy}=await import(path)
+    const run=window.afterline.sim!
+    const mob=spawnEnemy(run,'infected',{x:2.3,z:2.25})
+    if(!mob)throw new Error('Failed to place test attacker')
+  })
+  await expect.poll(roof,{timeout:1500,intervals:[60]}).toBeLessThan(.15)
+  await photo(page,'nearby-attacker',70)
+  const left=await page.evaluate(()=>{
+    const s=window.afterline.sim!.state
+    s.enemies.length=0
+    return s.time
+  })
+  expect(await roof()).toBeLessThan(.2)
+  await expect.poll(roof,{timeout:1800,intervals:[80]}).toBeGreaterThan(.95)
+  expect((await state(page)).time-left).toBeGreaterThan(.32)
+})
+
+test('the first shelter roof is already open before the first playable tick',async({page})=>{
+  await page.goto('/?qa')
+  await button(page,'거점 방어').click()
+  await page.locator('.missions button').first().click()
+  await page.locator('.face').filter({hasText:'군인'}).click()
+  const ready=await page.evaluate(async()=>{
+    const g=window.afterline
+    await g.begin()
+    const town=(g.view as unknown as {town:{chunks:Map<string,{walls:{amount:number}[]}>}}).town
+    return {
+      time:g.sim!.state.time,
+      screen:g.screen,
+      walls:town.chunks.get('0,0')!.walls.map(w=>w.amount),
+    }
+  })
+  expect(ready.screen).toBe('play')
+  expect(ready.time).toBe(0)
+  expect(ready.walls.length).toBeGreaterThan(0)
+  expect(Math.max(...ready.walls)).toBeLessThan(.15)
+  await press(page,'Enter')
+  await expect(page.locator('.wave')).toContainText('공세 1')
+  await expect.poll(async()=>(await state(page)).enemies.length).toBeGreaterThan(0)
+})
