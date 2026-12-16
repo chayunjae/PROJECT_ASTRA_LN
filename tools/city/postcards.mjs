@@ -19,6 +19,9 @@ try {
     '<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><style>*{margin:0}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>' }))
   await page.goto(url)
   const names=await page.evaluate(async ()=>{
+    // This dedicated offline plate renderer uses a fixed rain and snow pattern.
+    let sequence = 78723
+    Math.random = () => ((sequence = (Math.imul(sequence,1664525)+1013904223) >>> 0) / 4294967296)
     const { WorldView }=await import('/src/render/view.ts')
     const { Simulation }=await import('/src/core/simulation.ts')
     const { defaultLook }=await import('/src/data/survivors.ts')
