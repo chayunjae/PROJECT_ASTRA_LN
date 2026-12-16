@@ -163,7 +163,7 @@ export interface RunState extends StartOptions {
   looted: Record<string, number>
   visited: Record<string, boolean>
   parked: (Point & { id: string; angle: number; van: boolean; fuel: number })[]
-  quest: { accepted: boolean; target: number; completed: number }
+  quest: { accepted: boolean; target: number; completed: number; availableAt?: number }
   log: { time: number; text: string }[]
 }
 

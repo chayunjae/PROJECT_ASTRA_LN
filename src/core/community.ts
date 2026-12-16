@@ -113,10 +113,15 @@ export function trade(run: Run, person: Person, index: number) {
   return true
 }
 
+export function questWait(s: RunState) {
+  return Math.ceil(Math.max(0, (s.quest.availableAt ?? 0) - s.time))
+}
+
 export function quest(run: Run, person: Person) {
   const s = run.state
   if (!s.people.includes(person) || person.hp <= 0 || dist2(s.player, person) > 9) return false
   if (!s.quest.accepted) {
+    if (questWait(s)) return false
     const count = 10 + Math.min(20, s.quest.completed * 4)
     s.quest.accepted = true
     s.quest.target = s.kills + count
@@ -125,6 +130,7 @@ export function quest(run: Run, person: Person) {
     if (s.kills < s.quest.target) return false
     s.quest.accepted = false
     s.quest.completed++
+    s.quest.availableAt = s.time + (s.defense ? 15 : 55)
     s.player.pack.scrap += 16
     s.player.pack.ammo += 30
     gainEquipment(run)
@@ -150,6 +156,7 @@ export function buildError(run: Run, kind: Facility, pos: Point) {
   if (run.world.blocked(pos, radius + .1) || s.structures.some(o => o.hp > 0 && dist2(o, pos) < sq(o.radius + radius + .15)) ||
     s.people.some(o => o.hp > 0 && dist2(o, pos) < sq(.35 + radius)) || s.enemies.some(o => o.hp > 0 && dist2(o, pos) < sq(.42 + radius))) return '설치 공간이 부족합니다'
   if (!run.world.clear(p, pos, .18)) return '벽이 가로막고 있습니다'
+  if (kind === 'turret' && nearest(pos, s.structures, 1.85, o => o.kind === 'turret' && o.hp > 0)) return '다른 포탑에서 1.85m 이상 띄우세요'
   if (kind === 'bed' && !nearest(pos, s.structures, 6, o => o.kind === 'shelter' && o.hp > 0)) return '거처 옆에 놓으세요'
   if (kind === 'farm' && run.world.interior(pos)) return '실외에 심으세요'
   const cost = buildCost(s, kind)
@@ -374,7 +381,7 @@ function work(run: Run, person: Person) {
       effect(run, person, 'heal', { color: 0x73efbe })
       break
     case 'mechanic': {
-      pack.scrap += 3
+      if (pack.scrap < 125) pack.scrap += 3
       const repair = nearest(person, s.structures, 14, o => o.hp > 0 && o.hp < o.maxHp)
       if (repair) repair.hp = Math.min(repair.maxHp, repair.hp + 39)
       break
@@ -390,8 +397,11 @@ function work(run: Run, person: Person) {
         effect(run, bed, 'heal', { cue: 'harvest' })
       }
       break
-    case 'scout': pack.ammo += 12; break
-    case 'trader': pack.water++; pack.cloth++; break
+    case 'scout': if (pack.ammo < 145) pack.ammo += 12; break
+    case 'trader':
+      if (pack.water < 6) pack.water++
+      if (pack.cloth < 12) pack.cloth++
+      break
   }
 }
 
@@ -422,8 +432,8 @@ export function updateCommunity(run: Run, dt: number) {
     if (obj.kind === 'farm' && obj.planted && !obj.grown) obj.grown = true
     if (obj.kind === 'storage' && index > 0) {
       obj.nextAction = s.time + 35
-      p.pack.ammo += 14
-      p.pack.cloth += 2
+      if (p.pack.ammo < 240) p.pack.ammo += 14
+      if (p.pack.cloth < 24) p.pack.cloth += 2
     }
   }
 }

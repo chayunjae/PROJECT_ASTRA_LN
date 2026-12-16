@@ -167,7 +167,9 @@ export function grantXp(run: Run, amount: number) {
   if (p.xp < p.nextXp || s.pending.length > 0) return
   p.xp -= p.nextXp
   p.level++
-  p.nextXp = Math.min(160, 18 + p.level * 8)
+  // Repeated supply cards should punctuate a large late horde, not interrupt every few seconds.
+  const late = s.defense ? 0 : Math.max(0, p.level - 12)
+  p.nextXp = Math.min(160, 18 + p.level * 8) + Math.min(1150, Math.round(1.25 * late ** 1.87))
   if (p.talents.includes('fieldCare')) heal(p, p.maxHp * .2)
   const choices = (Object.keys(talents) as Talent[]).filter(k => !p.talents.includes(k))
   while (s.pending.length < 3 && choices.length) {

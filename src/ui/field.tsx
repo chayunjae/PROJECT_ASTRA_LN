@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { buildCost, offers, price, quest, recruit, setGuard, trade } from '../core/community.ts'
+import { buildCost, offers, price, quest, questWait, recruit, setGuard, trade } from '../core/community.ts'
 import { afford, craft, labelCost, selectWeapon, useItem } from '../core/progression.ts'
 import { clamp, dist } from '../core/math.ts'
 import { jobs, armors, charms, talents, type Talent } from '../data/survivors.ts'
 import { weapons } from '../data/weapons.ts'
 import { consumables, resources, resourceIds, recipes, facilities, facilityIds, roles, type Resource } from '../data/items.ts'
-import { districts, placeNames, stages } from '../data/districts.ts'
+import { districts, placeNames, stages, siteNames, siteBounds } from '../data/districts.ts'
 import { isVehicle, searchable } from '../core/world.ts'
 import { Frame, Icon, Key, Meter, Portrait, type Props, type SymbolName } from './components.tsx'
 
@@ -127,6 +127,7 @@ export function Conversation({game}:Props) {
   const person=game.person!
   const s=game.sim!.state
   const role=roles[person.role]
+  const wait=questWait(s)
   const accepted=s.quest.accepted
   const remaining=Math.max(0,s.quest.target-s.kills)
   return <Frame game={game} title={person.name} subtitle={role.name+'　 /　 '+(person.recruited?'동행 중':'생존자')} tag="conversation">
@@ -143,8 +144,8 @@ export function Conversation({game}:Props) {
       {!person.recruited && <button className="primary" onClick={()=>game.perform(sim=>recruit(sim,person))}>
         <Icon name="people" size={18}/>동료로 모집</button>}
       {person.recruited && s.defense && <button className="minor" onClick={()=>game.perform(sim=>setGuard(sim,person),'경계 지점 변경')}>내 위치 근처 경계</button>}
-      <button className="minor" disabled={accepted && remaining>0} onClick={()=>game.perform(sim=>quest(sim,person))}>
-        {accepted?remaining?'의뢰 진행 중 · '+remaining+'명 남음':'의뢰 완료 · 보상 받기':'의뢰 수락 · 적 '+(10+Math.min(20,s.quest.completed*4))+'명 처치'}
+      <button className="minor" disabled={wait>0 || (accepted && remaining>0)} onClick={()=>game.perform(sim=>quest(sim,person))}>
+        {wait?'다음 의뢰까지 '+wait+'초':accepted?remaining?'의뢰 진행 중 · '+remaining+'명 남음':'의뢰 완료 · 보상 받기':'의뢰 수락 · 적 '+(10+Math.min(20,s.quest.completed*4))+'명 처치'}
       </button>
     </div>
     {person.role==='trader' && <section className="trades"><h4>보급품 교환　<span>보유 고철 {s.player.pack.scrap}</span></h4>
@@ -161,12 +162,12 @@ export function DistrictMap({game}:Props) {
   const scale=263/range
   const blocks=sim.world.around(p,range+6)
   const crew=s.people.filter(n=>n.hp>0 && dist(n,p)<range*1.2)
-  const buildings=blocks.filter(b=>b.building && dist(b,p)<range)
+  const buildings=blocks.filter(b=>(b.building || b.site) && dist(b,p)<range)
   const issue=s.quest
   const places=buildings.sort((a,b)=>dist(a,p)-dist(b,p)).slice(0,4)
   const label=s.defense ? stages[s.stage].objective : issue.accepted?
     s.kills>=issue.target?'생존자를 만나 의뢰 보상을 받으세요.':'남은 처치 '+(issue.target-s.kills)+'명 · 완료 후 생존자에게 보고하세요.':
-      '생존자를 만나 의뢰를 받으세요.'
+      questWait(s)>0?'새로운 의뢰까지 '+questWait(s)+'초':'생존자를 만나 의뢰를 받으세요.'
   return <Frame game={game} title={districts[s.district].name} subtitle={s.defense?'방어 지도':'탐색 지도'} tag="district">
     <div className="map-layout">
       <div className="map-image">
@@ -177,6 +178,8 @@ export function DistrictMap({game}:Props) {
             {blocks.map(b=><g key={b.id} transform={'translate('+b.x+' '+b.z+')'}>
               <rect x="-8" y="-8" width="16" height="16" fill={['#283d3f','#3f3d33','#443237'][b.district]} />
               {b.building && <path d="M-6-6H6V-1.25M6 1.25V6H1.25M-1.25 6H-6V-6" fill="#152428" stroke="#637674" strokeWidth=".37"/>}
+              {b.site && siteBounds[b.site].map(([x,z,dx,dz],j)=><rect key={j} x={x-dx} y={z-dz}
+                width={2*dx} height={2*dz} fill="#6a5133" stroke="#ec9946" strokeWidth=".12"/>)}
               {zoom>0 && b.props.map(o=>sim.world.intact(o) && (isVehicle(o)||searchable(o) && !(s.looted[o.id]>s.time))?
                 <rect key={o.id} x={o.x-b.x-.39} y={o.z-b.z-.39} width={isVehicle(o)?1.45:.78} height=".78" fill={isVehicle(o)?'#b083f1':'#b3aa85'}/>:null)}
             </g>)}
@@ -189,7 +192,7 @@ export function DistrictMap({game}:Props) {
               stroke="#ffb658" strokeWidth={2/scale} strokeDasharray="2 1" fill="none"/>}
           </g>
           {zoom>0 && places.map(b=><text key={b.id} x={((b.x-p.x)-(b.z-p.z))*Math.SQRT1_2*scale}
-            y={((b.x-p.x)+(b.z-p.z))*Math.SQRT1_2*scale+4} textAnchor="middle" fontSize={12} fill="#e4d8c5">{placeNames[b.building!]}</text>)}
+            y={((b.x-p.x)+(b.z-p.z))*Math.SQRT1_2*scale+4} textAnchor="middle" fontSize={12} fill="#e4d8c5">{b.site?siteNames[b.site]:placeNames[b.building!]}</text>)}
           <circle r="9" fill="#ff932f" stroke="#172831" strokeWidth="3"/>
           <circle r="3" fill="#fffcdd" />
         </svg>

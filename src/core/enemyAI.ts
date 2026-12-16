@@ -33,6 +33,10 @@ function targetFor(s: RunState, e: Enemy): Target {
   const lure = s.hazards.find(h => h.kind === 'decoy' && dist2(e, h) < 49)
   if (lure) return lure
   const defense = s.defense
+  if (!defense && e.kind === 'raider') {
+    const support = nearest(e, s.structures, 9, o => o.hp > 0 && (o.kind === 'turret' || o.kind === 'generator'))
+    if (support) return support
+  }
   if (defense) {
     const medic = nearest(e, s.people, 35, n => n.hp > 0 && (n.recruited || n.essential) && n.role === 'medic')
     if (medic) return medic

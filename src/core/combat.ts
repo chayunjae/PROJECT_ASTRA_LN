@@ -74,10 +74,15 @@ export function hitEnemy(run: Run, enemy: Enemy, amount: number, push = 0, from?
   const shared = Math.ceil(spec.xp * (s.defense ? .61 : .23))
   grantXp(run, shared)
   drop(s, enemy, 'xp', spec.xp - shared, 78)
-  if (random(s) < (s.defense ? .49 : .29)) drop(s, enemy, 'scrap', s.defense ? 2 : 1)
-  if (random(s) < .21 || enemy.kind === 'raider') drop(s, enemy, 'ammo', 8)
-  if (random(s) < .037) drop(s, enemy, 'medkit', 1)
-  if (random(s) < .033) drop(s, enemy, random(s) < .5 ? 'water' : 'food', 1)
+  // Keep pickups useful when a fixed defense is doing most of the work.
+  const stock = p.pack
+  const supplies = s.defense ? 1 : Math.min(1, 2.4 / Math.max(1, s.time / 125))
+  if (random(s) < (s.defense ? .49 : .29 * supplies) && stock.scrap < 120) drop(s, enemy, 'scrap', s.defense ? 2 : 1)
+  if ((random(s) < .21 * supplies || enemy.kind === 'raider') && stock.ammo < 210) drop(s, enemy, 'ammo', 8)
+  if (random(s) < .037 * supplies && stock.medkit < 7) drop(s, enemy, 'medkit', 1)
+  if (random(s) < .033 * supplies && (stock.food < 6 || stock.water < 6)) {
+    drop(s, enemy, stock.food === stock.water ? (random(s) < .5 ? 'water' : 'food') : stock.food < stock.water ? 'food' : 'water', 1)
+  }
   if (enemy.kind === 'carrier') hazard(s, 'poison', enemy, enemy, 5, 1.95, .45, 3.5, 'enemy')
   if (boss) {
     s.bosses++

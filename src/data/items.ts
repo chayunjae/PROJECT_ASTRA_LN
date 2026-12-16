@@ -18,7 +18,7 @@ export const recipes = [
 ] satisfies { name: string; cost: Cost; output: Resource; count: number }[]
 
 export const facilities = {
-  turret: { name: '감시 포탑', scrap: 18, hp: 95, radius: .48, text: '주변 적을 자동으로 공격한다. 발전기 옆에서 더 빠르다.' },
+  turret: { name: '감시 포탑', scrap: 18, hp: 95, radius: .48, text: '발전기 옆에서 연사한다. 포탑 간 최소 간격은 1.85m다.' },
   trap: { name: '포획 장치', scrap: 7, hp: 55, radius: .68, text: '통과하는 적의 발을 묶고 피해를 준다.' },
   wall: { name: '방벽', scrap: 6, hp: 215, radius: .84, text: '좁은 길목에서 감염자의 진입을 늦춘다.' },
   generator: { name: '발전기', scrap: 15, hp: 125, radius: .62, text: '주변에 불을 밝히고 포탑을 가속한다.' },

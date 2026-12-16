@@ -146,7 +146,9 @@ function defenseDirector(run: Run) {
       if (mission.goal === 'power') s.player.pack.scrap += 15
       if (mission.goal === 'evacuate') {
         const remaining = s.people.filter(n => !n.recruited && n.hp > 0).length
-        if (remaining + d.rescued < 2) spawnPerson(run, 'grower', { x: -3, z: .5 })
+        for (let i = remaining + d.rescued; i < 2; i++) {
+          spawnPerson(run, i ? 'grower' : 'scout', { x: i ? -3 : 4, z: .5 })
+        }
       }
       notice(s, '주변 정리 완료 · 남은 방어 목표를 달성하세요')
     }
