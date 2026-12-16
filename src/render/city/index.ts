@@ -1,6 +1,7 @@
 import { Mesh, type BufferGeometry, type Object3D } from 'three'
-import type { BuildingKind, PropKind } from '../../data/districts.ts'
+import type { BuildingKind, PropKind, Landmark } from '../../data/districts.ts'
 import { makeBuilding } from './architecture.ts'
+import { makeSite } from './landmarks.ts'
 import { makeProp } from './props.ts'
 import { makeGround } from './street.ts'
 import { SurfaceAtlas } from './surfaces.ts'
@@ -15,6 +16,7 @@ export interface CityKit {
     fade: Object3D[]
     outsideOccluders: Object3D[]
   }
+  site(kind: Landmark): Object3D
   prop(kind: PropKind, variant: number): Object3D
   dispose(): void
 }
@@ -44,6 +46,9 @@ export async function loadCityKit(): Promise<CityKit> {
       const detail = variant % 4
       const root = instance(kind + '-' + detail + '-' + district, () => makeBuilding(atlas, kind, detail, district))
       return { root, fade: [root.getObjectByName('shell')!], outsideOccluders: [root.getObjectByName('interior')!] }
+    },
+    site(kind) {
+      return instance(kind, () => makeSite(atlas,kind))
     },
     prop(kind, variant) {
       const detail = variant % (kind === 'car' ? 6 : 3)

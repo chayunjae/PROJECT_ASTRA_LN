@@ -83,12 +83,37 @@ class FlowField {
     }
   }
 
-  steer(at: Point, target: Point) {
+  steer(world: World, at: Point, target: Point, radius: number) {
     const col = Math.round(at.x / cell) - this.x + middle
     const row = Math.round(at.z / cell) - this.z + middle
     const index = row * gridSize + col
     if (col > 0 && row > 0 && col < gridSize - 1 && row < gridSize - 1 && this.distance[index] > 2) {
       return unit(this.xStep[index] - at.x, this.zStep[index] - at.z)
+    }
+    // A body against a corner can round to the inside of a wall, especially after a hit.
+    // Re-enter the flood via a reachable neighbour. Direct steering here would pin it to the wall.
+    if (col > 0 && row > 0 && col < gridSize - 1 && row < gridSize - 1 && this.distance[index] <= 0) {
+      let best = Infinity
+      const point = { x: 0, z: 0 }
+      const next = { x: 0, z: 0 }
+      for (let r = 1; r <= 3; r++) {
+        for (let z = -r; z <= r; z++) for (let x = -r; x <= r; x++) {
+          if (Math.max(Math.abs(x), Math.abs(z)) !== r) continue
+          const nc = col + x, nr = row + z
+          if (nc <= 0 || nr <= 0 || nc >= gridSize - 1 || nr >= gridSize - 1) continue
+          const d = this.distance[nr * gridSize + nc]
+          if (d <= 0 || d >= best) continue
+          point.x = (this.x + nc - middle) * cell
+          point.z = (this.z + nr - middle) * cell
+          const score = d + Math.sqrt(dist2(at,point)) / cell
+          if (score < best && world.clear(at,point,radius)) {
+            best = score
+            next.x = point.x
+            next.z = point.z
+          }
+        }
+        if (best < Infinity) return unit(next.x - at.x, next.z - at.z)
+      }
     }
     return unit(target.x - at.x, target.z - at.z)
   }
@@ -119,20 +144,26 @@ export class Navigation {
       this.links[i] = this.head[key]
       this.head[key] = i
     }
-    if (this.fields.size > 8) this.fields.clear()
+    if (this.fields.size > 32) {
+      for (const key of this.fields.keys()) {
+        if (this.fields.size <= 24) break
+        this.fields.delete(key)
+      }
+    }
   }
 
   path(world: World, at: Point, target: Point & { id: number }, radius = .33) {
     if (dist2(at, target) < 25 && world.clear(at, target, radius)) return unit(target.x - at.x, target.z - at.z)
-    const clearance = radius > .5 ? .77 : .4
-    const key = target.id * 2 + (radius > .5 ? 1 : 0)
+    const size = radius > .58 ? 2 : radius > .45 ? 1 : 0
+    const clearance = size === 2 ? .77 : size === 1 ? .54 : .4
+    const key = target.id * 3 + size
     let field = this.fields.get(key)
     if (!field) {
       field = new FlowField(clearance)
       this.fields.set(key, field)
     }
     field.refresh(world, target)
-    return field.steer(at, target)
+    return field.steer(world, at, target, radius)
   }
 
   repel(enemy: Enemy, size: number) {

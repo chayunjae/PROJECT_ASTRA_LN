@@ -2,6 +2,7 @@ import { Group, Mesh, MeshStandardMaterial, type Object3D, type Scene } from 'th
 import { dist2, type Point } from '../core/math.ts'
 import type { Run } from '../core/state.ts'
 import { type Block, type Prop } from '../core/world.ts'
+import { siteBounds } from '../data/districts.ts'
 import type { CityKit } from './city/index.ts'
 
 interface BuildingSection {
@@ -40,18 +41,27 @@ export class Town {
     const chunk: Chunk = { root, block, walls: [], objects: [], lights: [] }
     root.position.set(block.x, 0, block.z)
     root.add(this.kit.ground(block.district, block.variant))
+    const fadeSurface = (surface: Object3D, interior = false) => {
+      surface.traverse(node => {
+        if (!(node instanceof Mesh)) return
+        const solid = node.material as MeshStandardMaterial
+        const glass = solid.clone()
+        glass.transparent = true
+        glass.depthWrite = false
+        chunk.walls.push({ mesh: node, solid, glass, amount: 1, interior })
+      })
+    }
+    if (block.site) {
+      const model = this.kit.site(block.site)
+      model.position.y=.045
+      root.add(model)
+      fadeSurface(model)
+    }
     if (block.building) {
       const building = this.kit.building(block.building, block.variant, block.district)
       root.add(building.root)
       for (const surface of [...building.fade, ...building.outsideOccluders]) {
-        surface.traverse(node => {
-          if (!(node instanceof Mesh)) return
-          const solid = node.material as MeshStandardMaterial
-          const glass = solid.clone()
-          glass.transparent = true
-          glass.depthWrite = false
-          chunk.walls.push({ mesh: node, solid, glass, amount: 1, interior: building.outsideOccluders.includes(surface) })
-        })
+        fadeSurface(surface, building.outsideOccluders.includes(surface))
       }
     }
     for (const prop of block.props) {
@@ -135,7 +145,13 @@ export class Town {
       const far = Math.min(dx + 6.45, dz + 6.45)
       const rise = b.building === 'warehouse' ? 4.87 : b.building === 'workshop' ? 5.27 :
         b.building === 'apartments' ? 9.1 : 6.42
-      const occluding = !inBuilding && far > near && near * 1.027 + .54 < rise
+      // The sawtooth roof has tall corner stacks. Let close threats open the foreground too.
+      const overhead = b.building === 'warehouse' ? 1.35 : 0
+      const occluding = b.site ? siteBounds[b.site].some(([x,z,w,h])=>{
+        const first = Math.max(0,dx+x-w,dz+z-h)
+        const last = Math.min(dx+x+w,dz+z+h)
+        return first < last && first*1.027+.45 < (b.site==='freight'?4.85:3.45)
+      }) : !inBuilding && far > near && near * 1.027 + .45 < rise + overhead + .3
       for (const wall of chunk.walls) {
         const target = occluding ? .085 : inBuilding && !wall.interior ? 0 : 1
         wall.amount += (target - wall.amount) * Math.min(1, dt * 13)

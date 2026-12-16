@@ -1,4 +1,4 @@
-import { districts, stages, type BuildingKind, type District, type PropKind } from '../data/districts.ts'
+import { districts, stages, landmarks, localSites, siteBounds, type Landmark, type BuildingKind, type District, type PropKind } from '../data/districts.ts'
 import { clamp, dist2, hash, pick, random, sq, type Point } from './math.ts'
 import type { RunState } from './state.ts'
 
@@ -25,6 +25,7 @@ export interface Block extends Point {
   district: District
   variant: number
   building: BuildingKind | null
+  site?: Landmark
   props: Prop[]
   solids: Box[]
 }
@@ -73,8 +74,11 @@ function generateBlock(s: RunState, col: number, row: number): Block {
   if (s.defense && start && row === 0) building = s.stage % 2 === 0 && col === 0 ? 'warehouse' : null
   if (!start && random(stream) < .12) building = null
 
+  const site = s.defense && home ? landmarks[s.stage] :
+    !start && !building && seed%4!==0 ? localSites[district][(seed>>>5)%2] : undefined
+  if (site) building = null
   const block: Block = {
-    id: col + ',' + row, col, row, x, z, district, variant: seed % 12, building, props: [], solids: [],
+    id: col + ',' + row, col, row, x, z, district, variant: seed % 12, building, site, props: [], solids: [],
   }
   const solid = (dx: number, dz: number, halfX: number, halfZ: number) => {
     block.solids.push({ x: x + dx, z: z + dz, halfX, halfZ })
@@ -98,6 +102,14 @@ function generateBlock(s: RunState, col: number, row: number): Block {
     add('crate', -2.3, -2, false, true)
     add('crate', 2.55, 2.4, false, true)
     if (district === 1) add('drum', -2.2, 2.9, false, true)
+  } else if (site) {
+    for (const [cx,cz,w,h] of siteBounds[site]) solid(cx,cz,w,h)
+    add('crate', 5.57, 5.61)
+    add('drum', -5.28, -4.36)
+    add('fence', -.8, -5.76)
+    // Preserve the west escape route through the container yard for wide enemies.
+    if (site === 'freight') add('barrier', -3.75, -5.6)
+    else add('barrier', -5.68, -.13, true)
   } else {
     add('fence', -4.4, -5.7)
     add('tree', 2.55, -3)

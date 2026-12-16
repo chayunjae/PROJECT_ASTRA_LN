@@ -2,6 +2,7 @@ import { Box3, Group, Raycaster, Vector3 } from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { loadCityKit } from '../../src/render/city/index.ts'
+import { landmarks } from '../../src/data/districts.ts'
 import { facilityIds } from '../../src/data/items.ts'
 import { makeFacility } from '../../src/render/outpost.ts'
 import { shops } from '../../src/render/city/surfaces.ts'
@@ -94,6 +95,7 @@ export async function exportLibrary() {
   for (const [i, kind] of ['relay',...facilityIds].entries()) {
     register(makeFacility(kit.atlas,kind), 'post-' + kind, i*4, 53)
   }
+  for (const [i, site] of landmarks.entries()) register(kit.site(site), 'site-'+site, i*18, 69)
   const source = inspect(catalog)
   const binary = await new GLTFExporter().parseAsync(catalog, { binary: true, onlyVisible: false })
   const copy = await new GLTFLoader().parseAsync(binary, '')
