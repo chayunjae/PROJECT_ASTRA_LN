@@ -5,6 +5,8 @@ import { stripTypeScriptTypes } from 'node:module'
 import { chromium } from '@playwright/test'
 
 const channel = process.argv[2] ?? 'chrome'
+const compatibility = process.argv.includes('--mp3')
+const served = new Set()
 assert.ok(['chrome', 'msedge'].includes(channel))
 const load = path => readFile(new URL('../../' + path, import.meta.url))
 const moduleSource = stripTypeScriptTypes((await load('src/audio/index.ts')).toString())
@@ -38,13 +40,20 @@ try {
           'document.querySelector("button").onclick = () => { bank.unlock(); bank.play("confirm") }',
       })
     }
-    if (/^\/audio\/(atlas\.json|clips\.ogg|beds\.ogg)$/.test(url.pathname)) {
+    if (/^\/audio\/(atlas\.json|(clips|beds)\.(ogg|mp3))$/.test(url.pathname)) {
+      served.add(url.pathname)
       return route.fulfill({
-        contentType: url.pathname.endsWith('.json') ? 'application/json' : 'audio/ogg',
+        contentType: url.pathname.endsWith('.json') ? 'application/json' : url.pathname.endsWith('.ogg') ? 'audio/ogg' : 'audio/mpeg',
         body: await load('public' + url.pathname),
       })
     }
     return route.fulfill({ status: 204 })
+  })
+  if (compatibility) await page.addInitScript(() => {
+    const native = HTMLMediaElement.prototype.canPlayType
+    HTMLMediaElement.prototype.canPlayType = function (mime) {
+      return mime.startsWith('audio/ogg') ? '' : native.call(this, mime)
+    }
   })
   await page.addInitScript(() => {
     // Observe the actual output immediately before the device, after the peak limiter.
@@ -137,7 +146,9 @@ try {
     report.closed = context.state === 'closed'
     return report
   })
-  console.log(channel, browser.version(), JSON.stringify(readings))
+  const format = compatibility ? 'mp3' : 'ogg'
+  assert.deepEqual([...served].sort(), ['/audio/atlas.json', '/audio/beds.' + format, '/audio/clips.' + format])
+  console.log(channel, browser.version(), JSON.stringify({format, ...readings}))
   assert.deepEqual(errors, [])
   assert.equal(readings.clips, 65)
   assert.ok(readings.music.rms.every(r => r > .004))

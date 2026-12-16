@@ -115,7 +115,7 @@ export class Soundscape {
       this.loader = new AbortController()
       void this.load(ctx, this.loader.signal)
     }
-    if (this.ctx.state === 'suspended' && !document.hidden) void this.ctx.resume().catch(() => {})
+    if (this.ctx.state !== 'running' && this.ctx.state !== 'closed' && !document.hidden) void this.ctx.resume().catch(() => {})
   }
 
   private visibility = () => {
@@ -131,13 +131,22 @@ export class Soundscape {
       if (!result.ok) throw new Error('Audio asset ' + file + ' (' + result.status + ')')
       return result
     }
-    const decode = async (file: string) => ctx.decodeAudioData(await (await get(file)).arrayBuffer())
+    const vorbis = !!document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"')
+    const decode = async (bank: string) => {
+      const read = async (extension: string) => ctx.decodeAudioData(await (await get(bank + extension)).arrayBuffer())
+      try {
+        return await read(vorbis ? '.ogg' : '.mp3')
+      } catch (error) {
+        if (signal.aborted) throw error
+        return read(vorbis ? '.mp3' : '.ogg')
+      }
+    }
     try {
-      const [index, clips] = await Promise.all([get('atlas.json').then(r => r.json()), decode('clips.ogg')])
+      const [index, clips] = await Promise.all([get('atlas.json').then(r => r.json()), decode('clips')])
       if (signal.aborted) return
       this.library = index
       this.sounds = clips
-      const loops = await decode('beds.ogg')
+      const loops = await decode('beds')
       if (signal.aborted) return
       this.startBeds(ctx, loops, index.beds)
     } catch (err) {

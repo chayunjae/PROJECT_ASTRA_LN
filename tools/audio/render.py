@@ -1,8 +1,10 @@
-"""Original AFTERLINE sound bank. Run with Python 3.11, NumPy and FFmpeg/libvorbis."""
+"""Original AFTERLINE sound bank. Run with Python 3.11, NumPy and FFmpeg (libvorbis and libmp3lame)."""
 
 from pathlib import Path
 import json
 import subprocess
+import sys
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -445,7 +447,7 @@ def atmosphere(emit):
         emit(name, track, .10 if name == 'engine' else .064)
 
 
-def encode(builders, channels):
+def encode(builders, channels, directory):
     chunks = []
     atlas = {}
     cursor = 0
@@ -470,24 +472,38 @@ def encode(builders, channels):
     for builder in builders:
         builder(add)
     pcm = np.concatenate(chunks).tobytes()
-    result = subprocess.run([
+    args = [
         'ffmpeg', '-hide_banner', '-loglevel', 'error',
         '-f', 'f32le', '-ar', str(RATE), '-ac', str(channels), '-i', 'pipe:0',
-        '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'libvorbis', '-q:a', '4', '-f', 'ogg', 'pipe:1'
-    ], input=pcm, stdout=subprocess.PIPE, check=True)
-    return atlas, result.stdout
+        '-fflags', '+bitexact', '-flags:a', '+bitexact'
+    ]
+    result = subprocess.run(args + ['-c:a', 'libvorbis', '-q:a', '4', '-f', 'ogg', 'pipe:1'],
+                            input=pcm, stdout=subprocess.PIPE, check=True)
+    # A seekable file lets the encoder store delay and end padding. Both banks
+    # can use the same sample-accurate boundaries after browser decoding.
+    with TemporaryDirectory(dir=directory) as scratch:
+        mp3 = Path(scratch) / 'bank.mp3'
+        subprocess.run(args + ['-c:a', 'libmp3lame', '-q:a', '4', '-write_xing', '1', str(mp3)],
+                       input=pcm, check=True)
+        return atlas, result.stdout, mp3.read_bytes()
 
 
 def render():
     directory = Path(__file__).resolve().parents[2] / 'public' / 'audio'
     directory.mkdir(parents=True, exist_ok=True)
-    index, clips = encode([voices, effects], 1)
-    beds, music = encode([atmosphere], 2)
+    index, clips, cues = encode([voices, effects], 1, directory)
+    beds, music, loops = encode([atmosphere], 2, directory)
     files = {
+        'clips.mp3': cues,
+        'beds.mp3': loops,
         'clips.ogg': clips,
         'beds.ogg': music,
         'atlas.json': (json.dumps({'clips': index, 'beds': beds}, indent=2) + '\n').encode(),
     }
+    if '--compat' in sys.argv:
+        if json.loads((directory / 'atlas.json').read_text()) != {'clips': index, 'beds': beds}:
+            raise ValueError('Audio boundaries changed, regenerate the full bank')
+        files = {k: v for k, v in files.items() if k.endswith('.mp3')}
     for name, data in files.items():
         path = directory / name
         staging = path.with_suffix('.tmp')
