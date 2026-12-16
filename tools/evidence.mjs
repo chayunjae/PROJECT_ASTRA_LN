@@ -29,8 +29,27 @@ for (const folder of ['play', 'shipping', 'shipping-edge']) {
   assert.ok(!stats.unexpected && !stats.flaky && !stats.skipped && !errors.length && passed.length === stats.expected)
   browser[folder] = { stats, passed }
 }
+const startup = {}
+for (const platform of ['desktop','phone']) {
+  const check = await json('startup/' + acceptance.distHash.slice(0,12) + '-' + platform + '.json')
+  fresh(Date.parse(check.finished))
+  assert.equal(check.distHash, acceptance.distHash)
+  assert.ok(check.frames>100 && check.elapsed>=12000 && check.peak>=check.p95)
+  const {browser,finished,elapsed,frames,loadMs,peak,p95,over100,stalls}=check
+  startup[platform]={browser,finished,elapsed,frames,loadMs,peak,p95,over100,stalls}
+}
+const phone = {}
+for (const {name} of acceptance.steps.filter(s=>s.name.startsWith('phone-'))) {
+  const info = await report(name+'/report')
+  fresh(Date.parse(info.started))
+  fresh(Date.parse(info.ended))
+  assert.ok(info.passed && info.reloaded && !info.errors.length && info.compressedActorFiles === 19)
+  assert.ok(info.gesture.starts>0 && info.gesture.pointers.includes('touch'))
+  phone[info.engine]=info
+}
+assert.ok(phone.chrome)
 const audio = {}
-for (const name of ['chrome','msedge']) {
+for (const name of ['chrome','msedge','compat']) {
   const text = await log('audio-' + name + '.txt')
   const first = text.indexOf('{')
   const values = JSON.parse(text.slice(first))
@@ -43,10 +62,12 @@ const actors = await log('actors.txt')
 const clips = Object.fromEntries([...actors.matchAll(/^(\w+) (\d+) clips checked/gm)].map(m => [m[1], +m[2]]))
 const details = actors.match(/Verified (\d+) actors, (\d+) appearances, (\d+) equipment sheets/)
 assert.ok(details && Object.keys(clips).length === +details[1])
+const compact = JSON.parse(actors.match(/^Compact (\{.+\})/m)[1])
+assert.ok(compact.largest <= 2048 && compact.appearances === +details[2])
 const motion = await report('motion')
 assert.ok(motion.minMidFrameM >= 0 && motion.minVertexM >= 0 && motion.maxErrorM < .00001)
 assert.equal(motion.clips, Object.values(clips).reduce((a,n) => a+n,0))
-const animation = { motion, cast: +details[1], appearances: +details[2], equipment: +details[3], clips }
+const animation = { compact, motion, cast: +details[1], appearances: +details[2], equipment: +details[3], clips }
 const tap = await log('simulation.tap')
 const tests = [...tap.matchAll(/^ok \d+ - (.+)$/gm)].map(m => m[1])
 assert.ok(tests.length === Number(tap.match(/^# tests (\d+)/m)[1]) && /^# fail 0$/m.test(tap))
@@ -91,13 +112,23 @@ for (const mode of ['profile', 'campaign', 'soak', 'endurance']) {
 const expeditions = await report('expeditions')
 assert.equal(expeditions.passed, 50)
 assert.equal(expeditions.restorations, 150)
-const evidence = { acceptance, browser, tests, balance, travel, expeditions, animation, city, audio, runs }
+const evidence = { acceptance, browser, phone, startup, tests, balance, travel, expeditions, animation, city, audio, runs }
 const text = JSON.stringify(evidence, null, 2) + '\n'
 assert.ok(!/[a-z]:\\\\|@users\.noreply|https?:\/\//i.test(text), 'Unexpected personal or machine path in evidence')
 const shots = {
   'title.jpg': 'shipping/title-1366.jpg',
   'crew.jpg': 'shipping/crew.jpg',
   'street.jpg': 'shipping/street.jpg',
+  'portrait-title.jpg': 'shipping/phone/title-390.jpg',
+  'portrait-crew.jpg': 'shipping/phone/crew-390.jpg',
+  'portrait-field.jpg': 'shipping/phone/street.jpg',
+  'portrait-map.jpg': 'shipping/phone/map.jpg',
+  'portrait-build.jpg': 'shipping/phone/placement.jpg',
+  'portrait-defense.jpg': 'shipping/phone/defense.jpg',
+  'portrait-horde.jpg': 'play/phone/horde.jpg',
+  'portrait-wave.jpg': 'shipping/phone/wave.jpg',
+  'portrait-level.jpg': 'shipping/phone/level.jpg',
+  'portrait-won.jpg': 'shipping/phone/defended.jpg',
   'on-air.jpg': 'shipping/on-air.jpg',
   'directions.png': 'journey/directions.png',
   'room.jpg': 'journey/inside-torch.jpg',
@@ -108,6 +139,7 @@ const shots = {
   'defense.jpg': 'validation/campaign/run-5-65.jpg',
   'defended.jpg': 'validation/campaign/run-5-final.jpg',
   'survival.jpg': 'validation/soak/run-1-1790.jpg',
+  'intersection.jpg': 'validation/endurance/run-1-720.jpg',
   'endurance.jpg': 'validation/endurance/run-1-final.jpg',
 }
 const media = []

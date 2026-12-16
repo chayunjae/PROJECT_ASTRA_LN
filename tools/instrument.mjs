@@ -82,7 +82,8 @@ export function install(game) {
       let first=0,previous=0,started=false,measuredOn=0,measuredSteps=0,wall=0,rendered=0,lastCheck=0
       let slow=0,over33=0,contexts=0,longest=0
       const weather=new Set(), events=new Set(), kinds=new Set()
-      const deltas=[],cpu=[],samples=[]
+      const deltas=[],cpu=[],samples=[],stalls=[]
+      let lastProgramCount=0,lastTextureCount=0,previousCost=0
       const problem=[]
       const report=()=>{
         const elapsed=(previous-first)*.001
@@ -152,7 +153,22 @@ export function install(game) {
         deltas.push(gap)
         cpu.push(cost)
         if(gap>100)slow++
-        if(gap>100/3)over33++
+        const programs=view.renderer.info.programs?.length||0
+        const textures=view.renderer.info.memory.textures
+        if(gap>100/3){
+          over33++
+          const entry={at:round(s.time-startTime),gap:round(gap),cost:round(cost),previousCost:round(previousCost),
+            ticks,choices:levels,active:s.enemies.length,weapon:p.weapon,weather:s.weather,
+            programs,addedPrograms:programs-lastProgramCount,textures,addedTextures:textures-lastTextureCount}
+          if(stalls.length<16 || entry.gap>stalls.at(-1).gap){
+            stalls.push(entry)
+            stalls.sort((a,b)=>b.gap-a.gap)
+            if(stalls.length>16)stalls.pop()
+          }
+        }
+        previousCost=cost
+        lastProgramCount=programs
+        lastTextureCount=textures
         longest=Math.max(longest,gap)
         maxDraws=Math.max(maxDraws,metrics.calls)
         maxTriangles=Math.max(maxTriangles,metrics.triangles)
@@ -193,7 +209,7 @@ export function install(game) {
           maxDraws,maxTriangles,peakMovingSample:maxMoving,meanActive:round(sumActive/deltas.length),
           framesAt300:activeFrames,reinforcements:added,tracers,hits,bursts,attacks,injuries,maxDrops,
           weather:[...weather],events:[...events],enemyTypes:[...kinds],commonTypes:commonEnemies.filter(k=>kinds.has(k)).length,
-          items:{...p.pack},samples,
+          items:{...p.pack},samples,stalls,
         }
       }
       return report()

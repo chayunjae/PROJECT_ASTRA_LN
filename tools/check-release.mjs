@@ -97,7 +97,46 @@ async function play(origin, channel) {
     await screen('play')
     await page.locator('.wave').filter({ hasText: '공세 1' }).waitFor()
     assert.deepEqual(problems, [])
-    return { channel, version: browser.version(), savedSlots: [0,1,2], defenseWave: 1, problems }
+    await page.close()
+    const phone = await browser.newPage({
+      isMobile:true, hasTouch:true, deviceScaleFactor:2, viewport:{width:390,height:844}, locale:'ko-KR',
+    })
+    phone.setDefaultTimeout(25000)
+    phone.on('pageerror', err=>problems.push(err.message))
+    phone.on('response', res=>{ if (res.status()>=400) problems.push(res.url()) })
+    phone.on('request', req=>{
+      if(req.url().startsWith('http') && new URL(req.url()).origin!==origin)problems.push('Unexpected host')
+    })
+    const tap = name=>phone.getByRole('button',{name,exact:true}).tap()
+    await phone.goto(origin+'/')
+    await phone.locator('[data-screen="title"][data-touch="true"]').waitFor()
+    await tap('무한 생존')
+    await tap('생존 시작')
+    await phone.locator('.steering').waitFor()
+    await tap('가방')
+    await tap('제작')
+    await phone.locator('.recipe-list button').first().tap()
+    await tap('닫기')
+    await phone.locator('.touch-med').filter({hasText:'4'}).waitFor()
+    await tap('일시정지')
+    await tap('저장하기')
+    await phone.locator('.slot').nth(2).tap()
+    await phone.locator('.slot').nth(2).filter({hasText:'배달원'}).waitFor()
+    await phone.reload()
+    await tap('불러오기')
+    await phone.locator('.slot').nth(2).tap()
+    await phone.locator('.touch-med').filter({hasText:'4'}).waitFor()
+    await tap('일시정지')
+    await tap('시작 메뉴로')
+    await tap('거점 방어')
+    await phone.locator('.missions button').last().tap()
+    await tap('생존자 선택')
+    await tap('방어 시작')
+    await tap('공세 시작')
+    await phone.locator('.touch-defense').filter({hasText:'공세 1/5'}).waitFor()
+    assert.deepEqual(problems, [])
+    return { channel, version: browser.version(), savedSlots: [0,1,2], defenseWave: 1,
+      touch:{viewport:[390,844],savedKits:4,stage:5,defenseWave:1},problems }
   } finally {
     await browser.close()
   }
@@ -111,6 +150,10 @@ export async function checkExtracted(dir, receipt) {
     cwd: dir, windowsHide: true, timeout: 15000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'],
   })
   assert.ok(check.includes('Verified local launcher'), 'Failed to launch Afterline.cmd')
+  const mobile = execFileSync(join(process.env.SystemRoot,'System32','cmd.exe'), ['/d','/c','Mobile.cmd','--verify'], {
+    cwd:dir, windowsHide:true, timeout:15000, encoding:'utf8', stdio:['ignore','pipe','inherit'],
+  })
+  assert.ok(mobile.includes('Verified phone launcher assets on loopback'), 'Mobile.cmd test failed')
   const port = await portNumber()
   const origin = 'http://127.0.0.1:' + port
   const child = spawn(process.execPath, ['tools/serve.mjs', '--port=' + port], {
@@ -130,7 +173,7 @@ export async function checkExtracted(dir, receipt) {
     }
     const results = []
     for (const channel of ['chrome', 'msedge']) results.push(await play(origin, channel))
-    return { launcher: true, distHash: receipt.distHash, served: assets.size, results }
+    return { launcher: true, mobileAssetsOnLoopback:true, distHash: receipt.distHash, served: assets.size, results }
   } finally {
     if (child.exitCode === null && child.signalCode === null) child.kill()
     await exited

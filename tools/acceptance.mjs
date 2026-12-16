@@ -60,6 +60,7 @@ if(!quick){
   await run('expeditions',['--experimental-strip-types','tools/expeditions.mjs','--record'])
   await run('motion',['tools/actors/motion-check.mjs'],{capture:true,save:'motion.json'})
   await run('actors',['tools/actors/verify.mjs'],{capture:true,save:'actors.txt'})
+  await run('audio-compat',['tools/audio/verify.mjs','chrome','--mp3'],{capture:true,save:'audio-compat.txt'})
   for(const browser of ['chrome','msedge']){
     await run('audio-'+browser,['tools/audio/verify.mjs',browser],{capture:true,save:'audio-'+browser+'.txt'})
   }
@@ -68,6 +69,10 @@ for(const task of ['test:browser','test:release','test:edge']){
   await run(task,[npm,'run',task])
 }
 if(!quick) {
+  await run('startup-desktop',['tools/startup.mjs'])
+  await run('startup-phone',['tools/startup.mjs','--phone'])
+  await run('phone-chrome',['tools/phone-check.mjs','chrome'])
+  if(process.env.AFTERLINE_WEBKIT==='1')await run('phone-webkit',['tools/phone-check.mjs','webkit'])
   // A failed exploratory UI assertion should not erase evidence from independent scenarios.
   // Stop the high-load sequence immediately if the renderer or hardware guard fails.
   await run('profile',['tools/playback.mjs','profile'],{fatal:true})

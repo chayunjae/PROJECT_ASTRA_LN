@@ -15,7 +15,7 @@ const git = (...args) => run('git', args)
 const validation = 'test-results/validation'
 const root = process.cwd()
 const args = process.argv.slice(2)
-assert.ok(!args.length || (args.length === 1 && ['--check','--smoke'].includes(args[0])))
+assert.ok(!args.length || (args.length === 1 && ['--check','--smoke','--footage'].includes(args[0])))
 const smoke = args.includes('--smoke')
 const receipt = await file(join(validation, smoke ? 'quick.json' : 'acceptance.json'))
 assert.ok(receipt.complete && receipt.quick === smoke && receipt.steps.every(s => s.code === 0), 'Required test pass is missing')
@@ -45,9 +45,10 @@ async function assemble(folder, revision) {
     const name = 'dist' + key
     await copy(name, join(folder, name))
   }
-  for (const name of ['tools/local-host.mjs','tools/serve.mjs','LICENSES.md','art/title/PROMPT.md','art/title/CREW.md','art/audio/SOURCES.md'])
+  for (const name of ['tools/local-host.mjs','tools/serve.mjs','tools/mobile.mjs','tools/pairing.mjs','LICENSES.md','art/title/PROMPT.md','art/title/CREW.md','art/audio/SOURCES.md'])
     await copy(name, join(folder, name))
   await copy('tools/launch.cmd', join(folder, 'Afterline.cmd'))
+  await copy('tools/mobile.cmd', join(folder, 'Mobile.cmd'))
   const readme = await readFile('README.md', 'utf8')
   const start = readme.indexOf('### 플레이')
   const end = readme.indexOf('### 로컬 개발')
@@ -58,6 +59,7 @@ async function assemble(folder, revision) {
   const introduction = [
     '잔류신호 / AFTERLINE   |   PROJECT ASTRA LN', '',
     '압축을 전부 풀고 Node.js 24가 설치된 Windows PC에서 Afterline.cmd를 실행하세요.',
+    '휴대폰으로 플레이하려면 같은 공유기에 연결된 PC에서 Mobile.cmd를 열고 QR 코드를 스캔하세요.',
     '플레이하는 동안 실행 창을 유지하세요. 종료할 때는 Ctrl+C를 누르세요.',
     '브라우저가 열리지 않으면 Chrome이나 Edge로 http://127.0.0.1:4173/ 에 접속하세요.',
     '외부 서버와 계정은 필요 없습니다. 저장은 브라우저의 현재 주소와 프로필에 연결됩니다.', '',
@@ -119,7 +121,20 @@ async function archive() {
   const output = join(builds, name)
   const zip = output + '.zip'
   const backup = join(backups, name)
-  for (const path of [staging, output, zip, backup]) {
+  const videos=[]
+  if(args.includes('--footage')){
+    const recording=await file('test-results/footage/latest.json')
+    assert.equal(recording.distHash,receipt.distHash,'Capture a new video for this build')
+    assert.deepEqual(recording.clips.map(c=>c.name),['portrait','defense'])
+    for(const clip of recording.clips){
+      const from=clip.path.replaceAll('\\','/')
+      assert.match(from,/^test-results\/footage\/\d+-[a-f0-9]{10}\/(portrait|defense)\.webm$/)
+      assert.equal((await realpath(from)).toLowerCase(),resolve(from).toLowerCase())
+      assert.equal(await hash(from),clip.sha256)
+      videos.push({...clip,path:from,target:output+'-'+clip.name+'.webm'})
+    }
+  }
+  for (const path of [staging, output, zip, backup,...videos.map(c=>c.target)]) {
     await assert.rejects(lstat(path), { code: 'ENOENT' }, 'Refusing to overwrite an existing package or backup')
   }
   await assemble(staging, revision)
@@ -131,7 +146,9 @@ async function archive() {
   git('bundle','verify',bundle)
   assert.equal(git('bundle','list-heads',bundle).split(/\s+/)[0], revision)
   for (const filename of originals) await copy(join(models,filename), join(backup,'actors',filename))
+  for(const clip of videos)await copy(clip.path,clip.target)
   const result = {
+    videos:videos.map(({path,...remaining})=>remaining),
     name, revision, finished: new Date().toISOString(), zipBytes: (await lstat(zip)).size, zipSHA256: await hash(zip),
     gitBundleSHA256: await hash(bundle), originals: originals.length, browser,
   }

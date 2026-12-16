@@ -155,7 +155,7 @@ try{
         await save()
       }
       await page.close()
-      const {samples,...brief}=result
+      const {samples,stalls,...brief}=result
       console.log('RESULT',JSON.stringify(brief))
     }
     assert.deepEqual(errors,[])
