@@ -1,7 +1,7 @@
 import {
   CanvasTexture, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4,
   Mesh, MeshBasicMaterial, MeshDepthMaterial, ShaderMaterial, Vector2, Vector4, NearestFilter, PlaneGeometry, RGBADepthPacking, SRGBColorSpace, TextureLoader,
-  type Scene, type Texture,
+  type Scene, type Texture, type WebGLRenderer,
 } from 'three'
 import type { Actor, RunState } from '../core/state.ts'
 import type { WeaponId } from '../data/weapons.ts'
@@ -13,6 +13,7 @@ import { animationTile, Gait, type Animation } from './motion.ts'
 export interface Layout {
   src: string
   weapon?: WeaponId
+  pixelsPerMeter?: number
   columns: number
   rows: number
   clips: Record<string, Animation>
@@ -28,8 +29,8 @@ export interface Manifest {
 const resources = new URL('art/actors/', document.baseURI)
 const url = (name: string) => new URL(name, resources).href
 
-export async function readManifest(): Promise<Manifest> {
-  const response = await fetch(url('manifest.json'))
+export async function readManifest(compact=false): Promise<Manifest> {
+  const response = await fetch(url(compact?'mobile/manifest.json':'manifest.json'))
   if (!response.ok) throw new Error('캐릭터 동작 목록을 불러올 수 없습니다.')
   return response.json()
 }
@@ -40,7 +41,7 @@ export async function renderLook(look: Appearance, preview: boolean, signal?: Ab
 }
 
 function bakeLook(look: Appearance, signal: AbortSignal | undefined, flags: {
-  preview?: boolean; weapon?: WeaponId; movement?: boolean
+  preview?: boolean; weapon?: WeaponId; movement?: boolean; compact?: boolean
 }) {
   return new Promise<{canvas: HTMLCanvasElement; layout: Layout}>((resolve, reject) => {
     const worker = new Worker(url('worker.mjs'), { type: 'module' })
@@ -57,11 +58,15 @@ function bakeLook(look: Appearance, signal: AbortSignal | undefined, flags: {
     worker.onmessage = ({ data }) => {
       stop()
       if (data.error) return reject(new Error(data.error))
-      const canvas = document.createElement('canvas')
-      canvas.width = data.width
-      canvas.height = data.height
-      canvas.getContext('2d')!.putImageData(new ImageData(data.rgba, data.width, data.height), 0, 0)
-      resolve({canvas, layout: data.layout})
+      try {
+        const canvas = document.createElement('canvas')
+        canvas.width = data.width
+        canvas.height = data.height
+        const context = canvas.getContext('2d')
+        if (!context) throw new Error('외형을 표시할 메모리가 부족합니다.')
+        context.putImageData(new ImageData(data.rgba, data.width, data.height), 0, 0)
+        resolve({canvas, layout: data.layout})
+      } catch(error) { reject(error) }
     }
     worker.onerror = event => {
       stop()
@@ -321,8 +326,8 @@ export class Cast {
     this.manifest = manifest
   }
 
-  static async load(scene: Scene, elevation: number) {
-    const manifest = await readManifest()
+  static async load(scene: Scene, elevation: number, compact=false) {
+    const manifest = await readManifest(compact)
     const cast = new Cast(scene, elevation, manifest)
     const loader = new TextureLoader()
     await Promise.all(Object.entries(manifest.actors).map(async ([id, layout]) => {
@@ -334,6 +339,21 @@ export class Cast {
     return cast
   }
 
+  // Decode and upload on the loading screen. An invisible batch would otherwise
+  // defer its first texture upload until an enemy of that kind enters the street.
+  async upload(renderer: WebGLRenderer) {
+    let since = performance.now()
+    for (const {mesh} of this.batches.values()) {
+      if (this.disposed) return
+      const texture = mesh.material.map
+      if (texture) renderer.initTexture(texture)
+      if (performance.now() - since > 12) {
+        await new Promise<void>(resolve => setTimeout(resolve, 0))
+        since = performance.now()
+      }
+    }
+  }
+
   private async carry(look: Appearance, weapon: WeaponId) {
     const key = this.current + weapon
     if (this.held === key) return
@@ -342,9 +362,10 @@ export class Cast {
     this.carryRequest = new AbortController()
     const signal = this.carryRequest.signal
     try {
-      const {canvas,layout} = await bakeLook(look, signal, { movement: true, weapon })
+      const {canvas,layout} = await bakeLook(look, signal, { movement: true, weapon, compact:this.manifest.tile===72 })
       if (signal.aborted || this.disposed) return
-      const batch = new CastBatch(this.manifest, layout, new CanvasTexture(canvas), this.elevation, 2)
+      const dimensions = {...this.manifest,pixelsPerMeter:layout.pixelsPerMeter??this.manifest.pixelsPerMeter}
+      const batch = new CastBatch(dimensions, layout, new CanvasTexture(canvas), this.elevation, 2)
       this.batches.get('carry')?.dispose()
       this.batches.set('carry', batch)
       this.scene.add(batch.mesh)
@@ -359,7 +380,7 @@ export class Cast {
     this.request?.abort()
     this.request = new AbortController()
     if (key !== '0-2-1-4') {
-      const sheet = await renderLook(look, false, this.request.signal)
+      const {canvas:sheet} = await bakeLook(look, this.request.signal, {compact:this.manifest.tile===72})
       if (this.disposed) return
       const batch = new CastBatch(this.manifest, this.manifest.actors.survivor, new CanvasTexture(sheet), this.elevation, 4)
       this.batches.get('custom')?.dispose()
@@ -423,8 +444,10 @@ export class Cast {
     if (actor === p) this.rim.mark(b, frame, this.manifest.tile, s, this.crowded)
   }
 
-  update(s: RunState, extent: number, over: number) {
+  update(s: RunState, extent: number, over: number, halfWidth=Infinity) {
     const p = s.player
+    // The narrow portrait camera sees a long strip. Keep a margin for shadows and camera lag.
+    const outside=(a:Point)=>Math.abs((a.x-p.x)-(a.z-p.z))*Math.SQRT1_2>halfWidth
     const dark = darkness(s)
     this.contacts.mesh.count = 0
     this.rim.mesh.visible = false
@@ -438,20 +461,20 @@ export class Cast {
     for (const batch of this.batches.values()) batch.mesh.count = 0
     for (const corpse of s.corpses) {
       const age = s.time - corpse.when + over
-      if (age > 12 || dist2(p, corpse) > rangeSquared) continue
+      if (age > 12 || dist2(p, corpse) > rangeSquared || outside(corpse)) continue
       const b = this.batches.get(corpse.kind)!
       const frame = spriteFrame(b.layout, age >= .5 ? 'death' : 'fall', age, corpse.dir)
       b.draw(corpse, frame, 0x948189, Math.max(.19, .75 - age * .046), 0, .082, sizes[corpse.kind] ?? 1)
     }
     for (const mob of s.enemies) {
       const d2 = dist2(p, mob)
-      if (d2 > rangeSquared) continue
+      if (d2 > rangeSquared || outside(mob)) continue
       if (!this.crowded && d2<17 && overlap(mob)) this.crowded=true
       const brightness = 1.04 - dark * (p.light && d2 < 54 ? .37 : .86)
       this.put(mob, mob.kind, s, brightness, mob.kind==='infected' ? clothes[mob.id%clothes.length] : 0xf5faff, 'walk', over)
     }
     for (const person of s.people) {
-      if (person.hp <= 0 || dist2(person, p) > rangeSquared) continue
+      if (person.hp <= 0 || dist2(person, p) > rangeSquared || outside(person)) continue
       const key = person.role
       this.put(person, key, s, 1 - dark * .45, person.recruited ? 0xb4fff1 : 0xe9dfac, 'walk', over)
     }

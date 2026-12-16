@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { crc32, inflateSync } from 'node:zlib'
 import { strict as assert } from 'node:assert'
 import { anatomy, actorIds, clipMap, gearNames, parents } from '../../public/art/actors/rig.mjs'
-import { bake, tile, pivot, pixelsPerMeter, movementLayout } from '../../public/art/actors/raster.mjs'
+import { bake, tile, pivot, pixelsPerMeter, movementLayout, mobile } from '../../public/art/actors/raster.mjs'
 
 const art = new URL('../../art/actors/', import.meta.url)
 const output = new URL('../../public/art/actors/', import.meta.url)
@@ -14,7 +14,7 @@ assert.deepEqual(manifest.pivot,pivot)
 assert.equal(manifest.pixelsPerMeter,pixelsPerMeter)
 assert.equal(manifest.tile,tile)
 
-function verifyPng(id,layout) {
+function verifyPng(id,layout,tile=manifest.tile) {
   const image = readFileSync(new URL(layout.src,output))
   assert.equal(image.readUInt32BE(0),0x89504e47)
   assert.equal(image.readUInt32BE(16),layout.columns*tile)
@@ -89,6 +89,18 @@ for (let i=0;i<250;i++) {
   appearances.add(crc32(rgba))
 }
 assert.equal(appearances.size,250)
+function checkMovingEdges(data,width,height,size,id) {
+  let edges=0
+  for (let y=0;y<height;y++) {
+    const row=y*width*4+3
+    if (y%size===0 || y%size===size-1) {
+      for(let x=0;x<width;x++) if(data[row+x*4]) edges++
+    } else {
+      for(let x=0;x<width;x+=size) if(data[row+x*4] || data[row+(x+size-1)*4]) edges++
+    }
+  }
+  assert.equal(edges,0,id+' touches a display boundary')
+}
 const carries = new Set()
 for (const weapon of gearNames) {
   const shape = anatomy('survivor')
@@ -96,6 +108,7 @@ for (const weapon of gearNames) {
   const { width,height,rgba } = bake(shape,false,true)
   const layout = movementLayout(weapon)
   assert.ok(width <= 4096 && height <= 4096)
+  checkMovingEdges(rgba,width,height,tile,weapon)
   assert.equal(layout.clips.movingAttack.phases,4)
   assert.equal(width,layout.columns*tile)
   assert.equal(height,layout.rows*tile)
@@ -103,3 +116,37 @@ for (const weapon of gearNames) {
 }
 assert.equal(carries.size,gearNames.length)
 console.log('Verified',candidates.length,'actors,',appearances.size,'appearances,',carries.size,'equipment sheets.')
+
+if (!process.argv.includes('--sample')) {
+  const compact=JSON.parse(readFileSync(new URL('mobile/manifest.json',output)))
+  assert.deepEqual(compact.pivot,mobile.pivot)
+  assert.equal(compact.pixelsPerMeter,mobile.pixelsPerMeter)
+  assert.equal(compact.tile,mobile.tile)
+  assert.equal(Object.keys(compact.actors).length,actorIds.length)
+  let frames=0, bytes=0, largest=0, moving=0
+  for (const [id,layout] of Object.entries(compact.actors)) {
+    const base=manifest.actors[id]
+    assert.deepEqual(layout,{...base,src:'mobile/'+base.src})
+    verifyPng(id,layout,compact.tile)
+    for(const clip of Object.values(layout.clips)) frames+=clip.count*8
+    bytes+=layout.columns*layout.rows*compact.tile*compact.tile*4
+    largest=Math.max(largest,layout.columns*compact.tile,layout.rows*compact.tile)
+  }
+  for(const weapon of gearNames) {
+    const shape=anatomy('survivor')
+    shape.weapon=weapon
+    const carry=bake(shape,false,true,mobile)
+    checkMovingEdges(carry.rgba,carry.width,carry.height,mobile.tile,weapon)
+    moving=Math.max(moving,carry.rgba.byteLength)
+    largest=Math.max(largest,carry.width,carry.height)
+  }
+  const alternate=bake(anatomy('survivor',{sex:1,hair:3,build:2,outfit:1}),false,false,mobile)
+  const unique=new Set()
+  for(let i=0;i<250;i++){
+    const look={sex:i%2,hair:Math.floor(i/2)%5,build:Math.floor(i/10)%5,outfit:Math.floor(i/50)}
+    unique.add(crc32(bake(anatomy('survivor',look),true,false,mobile).rgba))
+  }
+  assert.equal(unique.size,250)
+  assert.ok(largest<=2048)
+  console.log('Compact',JSON.stringify({frames,bytes,largest,moving,custom:alternate.rgba.byteLength,appearances:unique.size}))
+}

@@ -1,3 +1,4 @@
+import { handheld } from './device.ts'
 import { clamp } from '../core/math.ts'
 
 export type Quality = 'low' | 'medium' | 'high'
@@ -24,6 +25,7 @@ export const initialPreferences: Preferences = {
 
 export function readPreferences(): Preferences {
   const result = { ...initialPreferences }
+  if (handheld()) result.quality = 'medium'
   try {
     const settings = JSON.parse(localStorage.getItem(key) || '{}')
     if (['low','medium','high'].includes(settings.quality)) result.quality = settings.quality

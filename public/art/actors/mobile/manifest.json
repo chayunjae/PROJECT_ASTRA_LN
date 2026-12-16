@@ -1,0 +1,956 @@
+{
+  "version": 1,
+  "tile": 72,
+  "pivot": [
+    36,
+    54
+  ],
+  "pixelsPerMeter": 27,
+  "actors": {
+    "survivor": {
+      "src": "mobile/survivor.png",
+      "columns": 28,
+      "rows": 28,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 4,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 4,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.62
+        },
+        "attack": {
+          "start": 12,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 17,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 20,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 26,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        },
+        "sprint": {
+          "start": 27,
+          "count": 8,
+          "fps": 15,
+          "loop": true,
+          "stride": 2.66
+        },
+        "reload": {
+          "start": 35,
+          "count": 6,
+          "fps": 6,
+          "loop": false
+        },
+        "axe": {
+          "start": 41,
+          "count": 6,
+          "fps": 11,
+          "loop": false
+        },
+        "bat": {
+          "start": 47,
+          "count": 6,
+          "fps": 13,
+          "loop": false
+        },
+        "knife": {
+          "start": 53,
+          "count": 4,
+          "fps": 20,
+          "loop": false
+        },
+        "pistol": {
+          "start": 57,
+          "count": 4,
+          "fps": 16,
+          "loop": false
+        },
+        "rifle": {
+          "start": 61,
+          "count": 4,
+          "fps": 18,
+          "loop": false
+        },
+        "shotgun": {
+          "start": 65,
+          "count": 5,
+          "fps": 10,
+          "loop": false
+        },
+        "smg": {
+          "start": 70,
+          "count": 5,
+          "fps": 20,
+          "loop": false
+        },
+        "bomb": {
+          "start": 75,
+          "count": 6,
+          "fps": 11,
+          "loop": false
+        },
+        "mine": {
+          "start": 81,
+          "count": 5,
+          "fps": 9,
+          "loop": false
+        },
+        "bottle": {
+          "start": 86,
+          "count": 6,
+          "fps": 10,
+          "loop": false
+        },
+        "dash": {
+          "start": 92,
+          "count": 6,
+          "fps": 27.272727272727273,
+          "loop": false
+        }
+      }
+    },
+    "infected": {
+      "src": "mobile/infected.png",
+      "columns": 16,
+      "rows": 13,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.12
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "runner": {
+      "src": "mobile/runner.png",
+      "columns": 16,
+      "rows": 13,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 14,
+          "loop": true,
+          "stride": 2.02
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "crawler": {
+      "src": "mobile/crawler.png",
+      "columns": 16,
+      "rows": 13,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 0.75
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "brute": {
+      "src": "mobile/brute.png",
+      "columns": 16,
+      "rows": 13,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.12
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "spitter": {
+      "src": "mobile/spitter.png",
+      "columns": 16,
+      "rows": 13,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.12
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "screamer": {
+      "src": "mobile/screamer.png",
+      "columns": 16,
+      "rows": 13,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.12
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "leaper": {
+      "src": "mobile/leaper.png",
+      "columns": 16,
+      "rows": 13,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 2.02
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "carrier": {
+      "src": "mobile/carrier.png",
+      "columns": 16,
+      "rows": 13,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.12
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "armored": {
+      "src": "mobile/armored.png",
+      "columns": 16,
+      "rows": 13,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.12
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "raider": {
+      "src": "mobile/raider.png",
+      "columns": 16,
+      "rows": 13,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.62
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "warden": {
+      "src": "mobile/warden.png",
+      "columns": 16,
+      "rows": 13,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.12
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "matron": {
+      "src": "mobile/matron.png",
+      "columns": 16,
+      "rows": 13,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.12
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "dredger": {
+      "src": "mobile/dredger.png",
+      "columns": 16,
+      "rows": 13,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.12
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "medic": {
+      "src": "mobile/medic.png",
+      "columns": 16,
+      "rows": 15,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.62
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        },
+        "pistol": {
+          "start": 26,
+          "count": 4,
+          "fps": 16,
+          "loop": false
+        }
+      }
+    },
+    "scout": {
+      "src": "mobile/scout.png",
+      "columns": 16,
+      "rows": 15,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.62
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        },
+        "pistol": {
+          "start": 26,
+          "count": 4,
+          "fps": 16,
+          "loop": false
+        }
+      }
+    },
+    "mechanic": {
+      "src": "mobile/mechanic.png",
+      "columns": 16,
+      "rows": 15,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.62
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        },
+        "pistol": {
+          "start": 26,
+          "count": 4,
+          "fps": 16,
+          "loop": false
+        }
+      }
+    },
+    "grower": {
+      "src": "mobile/grower.png",
+      "columns": 16,
+      "rows": 15,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.62
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        },
+        "pistol": {
+          "start": 26,
+          "count": 4,
+          "fps": 16,
+          "loop": false
+        }
+      }
+    },
+    "trader": {
+      "src": "mobile/trader.png",
+      "columns": 16,
+      "rows": 15,
+      "clips": {
+        "idle": {
+          "start": 0,
+          "count": 3,
+          "fps": 3,
+          "loop": true
+        },
+        "walk": {
+          "start": 3,
+          "count": 8,
+          "fps": 10,
+          "loop": true,
+          "stride": 1.62
+        },
+        "attack": {
+          "start": 11,
+          "count": 5,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "start": 16,
+          "count": 3,
+          "fps": 14,
+          "loop": false
+        },
+        "fall": {
+          "start": 19,
+          "count": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "death": {
+          "start": 25,
+          "count": 1,
+          "fps": 1,
+          "loop": false
+        },
+        "pistol": {
+          "start": 26,
+          "count": 4,
+          "fps": 16,
+          "loop": false
+        }
+      }
+    }
+  }
+}

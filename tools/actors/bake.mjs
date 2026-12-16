@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { crc32, deflateSync } from 'node:zlib'
 import { actorIds, anatomy, clipMap } from '../../public/art/actors/rig.mjs'
 import { pose } from '../../public/art/actors/motion.mjs'
-import { baker, bake, tile, pivot, pixelsPerMeter } from '../../public/art/actors/raster.mjs'
+import { baker, bake, tile, pivot, pixelsPerMeter, mobile } from '../../public/art/actors/raster.mjs'
 
 const output = new URL('../../public/art/actors/', import.meta.url)
 const art = new URL('../../art/actors/', import.meta.url)
@@ -45,7 +45,24 @@ function contactSheet(ids, file) {
   png(new URL(file,art), { width,height,rgba })
 }
 
+function compactAtlases() {
+  const folder=new URL('mobile/',output)
+  mkdirSync(folder,{recursive:true})
+  const manifest={version:1,...mobile,actors:{}}
+  for (const id of actorIds) {
+    const layout=clipMap(id)
+    const atlas=bake(anatomy(id),false,false,mobile)
+    if (Math.max(atlas.width,atlas.height)>2048) throw new Error('Oversized mobile atlas '+id)
+    png(new URL(layout.src,folder),atlas)
+    manifest.actors[id]={...layout,src:'mobile/'+layout.src}
+    console.log('mobile',id,atlas.width,atlas.height)
+  }
+  writeFileSync(new URL('manifest.json',folder),JSON.stringify(manifest,null,2)+'\n')
+}
+
 const sample = process.argv.includes('--sample')
+if (!sample) compactAtlases()
+if (process.argv.includes('--mobile')) process.exit(0)
 const ids = sample ? ['survivor','infected'] : actorIds
 const manifest = { version:1, tile, pivot, pixelsPerMeter, actors:{} }
 for (const id of ids) {

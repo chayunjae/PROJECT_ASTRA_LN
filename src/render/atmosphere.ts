@@ -178,12 +178,13 @@ export class Atmosphere {
   private readonly transient = new PointLight(0xff9342, 0, 7, 1.55)
   private readonly target = new Vector3()
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene,compact=false) {
     this.scene = scene
     this.sun.castShadow = true
     Object.assign(this.sun.shadow.camera, { left: -23, right: 23, top: 23, bottom: -23, near: 2, far: 82 })
     this.sun.shadow.camera.updateProjectionMatrix()
-    this.sun.shadow.mapSize.set(2048, 2048)
+    const shadowSize = compact?1024:2048
+    this.sun.shadow.mapSize.set(shadowSize,shadowSize)
     this.sun.shadow.bias = -.00022
     this.sun.shadow.normalBias = .032
     this.lights.add(this.sun, this.sun.target, this.sky, this.spot, this.spot.target, this.torch,

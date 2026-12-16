@@ -27,9 +27,11 @@ NLA 트랙 이름은 동작 이름과 같다. 에디터에서는 원하는 트�
 
 동작의 같은 시점에 해당하는 여덟 방향은 정면 아래쪽, 우하단, 오른쪽, 우상단, 위, 좌상단, 왼쪽, 좌하단 순서다. 프레임 번호는 (clip.start + f) * 8 + direction이다. 나머지와 몫으로 타일의 열과 행을 구한다. nearest 필터를 사용한다.
 
-커스터마이징은 public/art/actors/worker.mjs를 module worker로 불러온다. 요청은 {id, look, weapon?, preview?, movement?}이다. look은 {sex, hair, build, outfit}이며 성별은 0 또는 1, 나머지 값은 0~4다. 기본 외형은 {sex:0, hair:2, build:1, outfit:4}이다.
+커스터마이징은 public/art/actors/worker.mjs를 module worker로 불러온다. 요청은 {id, look, weapon?, preview?, movement?, compact?}이다. look은 {sex, hair, build, outfit}이며 성별은 0 또는 1, 나머지 값은 0~4다. 기본 외형은 {sex:0, hair:2, build:1, outfit:4}이다.
 
-- preview가 참이면 대기 자세 8방향 한 줄을 반환한다.
+- preview가 참이면 대기 자세 8방향 한 줄을 반환한다. 선택 메뉴는 작은 기기에서도 144px 원본 해상도로 유지한다.
+- 모바일에서는 같은 리그를 27px/m로 래스터화한다. 타일은 72×72px, 발 기준점은 (36,54)다. 동작, 방향 순서와 프레임 수는 PC와 같다. `compact`가 참인 전체 시트와 이동 시트가 이 규격을 사용한다. PC에서 장비를 들고 움직일 때는 여백을 위해 54px/m를 적용하고 월드상의 크기를 보정한다.
+- `node tools/actors/bake.mjs --mobile`은 `public/art/actors/mobile`에 작은 아틀라스만 다시 만든다. 전체 명령에는 두 규격이 모두 포함된다. 검사기는 2,048px 상한과 타일 경계, 외형 250가지, 모든 장비 동작을 검사한다.
 - movement가 참이면 휴대 장비와 대기·걷기·달리기·회피, 이동 중 공격과 재장전을 24열의 가변 길이 시트로 반환한다. `layout.clips`의 `phases`는 보행 위상 개수다. 타일 번호는 `(clip.start + f * clip.phases + phase) * 8 + direction`이며 실제 이동 거리에 따라 하체의 위상을 고른다.
 - 두 옵션 모두 거짓이면 생존자 전체 시트를 반환한다.
 - 응답의 {id, width, height, rgba}에서 rgba는 Uint8ClampedArray다. 실패 시 {id, error}를 반환한다. 오래된 요청은 id로 무시하고, 교체된 텍스처와 사용이 끝난 워커는 해제한다.

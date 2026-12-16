@@ -11,11 +11,16 @@ export const pixelsPerMeter = 56
 const pitch = 35 * Math.PI / 180
 const tilt = Math.sin(pitch), rise = Math.cos(pitch)
 const resolution = 2
-const size = tile * resolution
-const m = pixelsPerMeter * resolution
+const full = { tile, pivot, pixelsPerMeter }
+export const mobile = { tile:72, pivot:[36,54], pixelsPerMeter:27 }
+// Additional headroom for a high reach on the rising phase of a stride.
+export const equipment = { ...full, pixelsPerMeter:54 }
 const clamp = v => Math.max(0, Math.min(255, v)) | 0
 
-export function baker(shape) {
+export function baker(shape, dimensions = full) {
+  const { tile, pivot, pixelsPerMeter } = dimensions
+  const size = tile * resolution
+  const m = pixelsPerMeter * resolution
   const depth = new Float32Array(size * size)
   const colors = new Uint32Array(size * size)
   const front = new Float32Array(tile * tile)
@@ -161,12 +166,13 @@ export function movementLayout(weapon) {
   return { columns:24, rows:Math.ceil(start / 3), clips, weapon }
 }
 
-export function bake(shape, preview = false, movement = false) {
+export function bake(shape, preview = false, movement = false, dimensions = movement ? equipment : full) {
+  const { tile } = dimensions
   const layout = movement ? movementLayout(shape.weapon) : clipMap(shape.id)
   const columns = preview ? 8 : layout.columns
   const width = tile * columns, height = tile * (preview ? 1 : layout.rows)
   const rgba = new Uint8ClampedArray(width * height * 4)
-  const stamp = baker(shape)
+  const stamp = baker(shape,dimensions)
   const clips = preview ? { idle: { start:0, count:1, loop:true } } : layout.clips
   for (const [name,clip] of Object.entries(clips)) {
     for (let f=0; f<clip.count; f++) {
