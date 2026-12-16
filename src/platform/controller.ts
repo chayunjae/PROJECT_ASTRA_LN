@@ -25,6 +25,8 @@ const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 
 // Own the simulation clock here. React receives immutable revision numbers only when the HUD
 // needs a refresh. A build preview or dialogue never advances a paused survival clock.
+const directionKey = /^(Key[WASD]|Arrow(Up|Right|Down|Left)|Shift(Left|Right))$/
+
 export class Game {
   readonly sound = new Soundscape()
   readonly canvas: HTMLCanvasElement
@@ -61,6 +63,7 @@ export class Game {
   private toastTimer = 0
   private request = 0
   private cancelled = false
+  private suspended = false
   private readonly events = new AbortController()
 
   constructor(canvas: HTMLCanvasElement) {
@@ -70,12 +73,14 @@ export class Game {
     window.addEventListener('keydown', this.keyDown, options)
     window.addEventListener('keyup', e => this.keys.delete(e.code), options)
     window.addEventListener('blur', this.blur, options)
+    window.addEventListener('focus', this.focus, options)
+    window.addEventListener('pageshow', this.focus, options)
     window.addEventListener('pointerdown', () => this.sound.unlock(), { ...options, capture: true })
     window.addEventListener('pointerup', () => { this.pressing = false }, options)
     window.addEventListener('pointercancel', () => { this.pressing = false }, options)
     window.addEventListener('resize', () => this.redraw(), options)
     window.addEventListener('pagehide', this.blur, options)
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.blur() }, options)
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.blur(); else this.focus() }, options)
     document.addEventListener('fullscreenchange', this.emit, options)
     canvas.addEventListener('contextmenu', e => e.preventDefault(), options)
     canvas.addEventListener('pointermove', this.track, options)
@@ -153,15 +158,14 @@ export class Game {
   }
 
   private resetKeys(keepDirection=false) {
-    if (keepDirection) {
-      for (const key of this.keys) if (!/^(Key[WASD]|Arrow(Up|Right|Down|Left)|Shift(Left|Right))$/.test(key)) this.keys.delete(key)
-    } else this.keys.clear()
+    if (!keepDirection) this.keys.clear()
     this.pressing = false
     this.carry = this.last = 0
   }
 
   private route(target: Screen) {
     this.screen = target
+    this.suspended = false
     this.panel = null
     this.stack.length = 0
     this.message = ''
@@ -176,7 +180,7 @@ export class Game {
     if (this.panel) this.stack.push(this.panel)
     this.panel = panel
     this.placement = undefined
-    this.resetKeys(panel==='level')
+    this.resetKeys(true)
     this.sound.play('confirm')
     this.scene()
     this.emit()
@@ -186,9 +190,8 @@ export class Game {
     if (this.panel === 'level' && this.sim?.state.pending.length) return
     this.sound.play('cancel')
     if (this.panel) {
-      const resume=this.panel==='level'
       this.panel = this.stack.pop() ?? null
-      this.resetKeys(resume)
+      this.resetKeys(true)
       this.scene()
       this.emit()
     } else if (this.screen === 'play') {
@@ -367,12 +370,15 @@ export class Game {
     this.preference('zoom', clamp(this.settings.zoom - Math.sign(e.deltaY) * .075, .76, 1.45))
   }
 
+  private focus = () => { this.suspended = false }
   private blur = () => {
     this.resetKeys()
-    if (!this.paused) {
-      this.show('pause')
-      void this.save()
-    }
+    if (this.screen !== 'play' || this.suspended) return
+    this.suspended = true
+    // Crafting and recruitment can mutate a paused simulation. Preserve the panel,
+    // but take one snapshot for the whole blur / hidden / pagehide sequence.
+    if (!this.panel) this.show('pause')
+    void this.save()
   }
   private contextLost = (e: Event) => {
     e.preventDefault()
@@ -380,6 +386,7 @@ export class Game {
     this.toast('그래픽 연결이 중단됐습니다. 현재 진행을 저장합니다.')
   }
   private contextRestored = () => {
+    this.focus()
     this.redraw()
     this.toast('그래픽이 복구됐습니다.')
   }
@@ -399,6 +406,9 @@ export class Game {
       return
     }
     if (this.screen !== 'play' || this.sim?.state.status !== 'playing') return
+    // Directional state is independent of one-shot actions. Key-up always removes it,
+    // even if a modal interrupted play, and focus loss clears it unconditionally.
+    if (directionKey.test(code)) this.keys.add(code)
     if (this.panel === 'level' && /^Digit[1-3]$/.test(code)) {
       e.preventDefault()
       if (!e.repeat) this.choose(Number(code.slice(5))-1)
@@ -414,7 +424,6 @@ export class Game {
     }
     if (['Tab','Space','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code)) e.preventDefault()
     if (e.repeat) return
-    this.keys.add(code)
     if(code==='KeyJ')this.signals()
     else if (panels[code]) this.show(panels[code])
     else if (actions[code]) this.interact(actions[code])
