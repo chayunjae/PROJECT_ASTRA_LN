@@ -1,0 +1,36 @@
+.radio-log .panel{width:min(100%,53rem)}
+.frequencies{display:flex;border-bottom:1px solid var(--edge);gap:.82rem;margin:.83rem 0 1.4rem}
+.frequencies button{flex:1;display:flex;align-items:center;justify-content:center;gap:.41rem;color:#bad0c9;
+  padding:.88rem .23rem;font:500 1.01rem var(--mono);border-bottom:2px solid transparent}
+.frequencies button[aria-pressed=true]{background:#e58a3820;color:#ffbb77;border-color:var(--gold)}
+.frequencies small{font-size:.77rem;opacity:.78}
+.frequencies button:hover{background-color:#ffffff0d}
+.recording{display:grid;grid-template-columns:1fr 1.5fr;gap:1.62rem;margin:0 auto 1.65rem;animation:fade-in .2s both}
+.radio-site{display:flex;align-items:flex-end;justify-content:space-between;background-size:cover;background-position:center;
+  position:relative;padding:1.23rem 1rem;isolation:isolate;min-height:16rem;border:1px solid #60737382}
+.radio-site:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#051319f7,#091a2082 37%,#15344314 74%);z-index:-1}
+.radio-site small{display:block;color:#ffd28e;margin-bottom:.24rem;font-weight:700}
+.radio-site b{font-size:1.12rem}
+.radio-site span,.tape .reward{display:flex;align-items:center;gap:.31rem}
+.radio-site span{font:500 .77rem var(--mono)}
+.tape{display:flex;flex-direction:column;align-items:stretch;padding:1rem 0 .4rem}
+.tape .eyebrow{display:flex;align-items:center;gap:.52rem}
+.tape h3{font-size:1.62rem;margin:.62rem 0 1rem}
+.tape p{font-size:1.04rem;line-height:1.74;color:#e4e6db;word-break:keep-all}
+.tape .reward{font-size:.86rem;color:var(--mint)}
+.waveform{display:flex;align-items:center;gap:2px;margin-top:auto;padding:1rem 0 .77rem;min-height:4.25rem;height:4.25rem}
+.waveform i{flex:1;background:var(--gold);opacity:.67}
+.radio-log .panel-foot .primary{min-width:11rem;font-size:1rem;height:2.87rem}
+.map-actions{display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.76rem}
+.map-actions button{display:flex;align-items:center;gap:.38rem;padding:.48rem .75rem;color:#fff0d2;border:1px solid var(--edge);
+  background:#1c3035;font-size:.84rem}
+.map-actions button:hover{color:var(--gold);border-color:var(--gold)}
+.map-image .plot{cursor:crosshair}
+.radio-pin,.pin-prop.radio-pin{display:flex;gap:.23rem;flex-direction:row;color:#ffc680;white-space:nowrap;
+  padding:.27rem .45rem;background:#231709dc;border-color:#ef882d69;font-size:.8rem}
+.utility .supply-call{color:#ffd897}
+@media(max-width:740px){
+ .recording{grid-template-columns:1fr;gap:.6rem}.radio-site{min-height:9.6rem}
+ .frequencies{gap:.27rem}.frequencies button{font-size:.84rem}.frequencies small{display:none}
+}
+.map-key .map-tip{font-size:.78rem;color:#e0bd89;margin-top:.61rem}

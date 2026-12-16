@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { approaches, entrances } from '../data/fronts.ts'
+import { useState, type MouseEvent } from 'react'
 import { buildCost, offers, price, quest, questWait, recruit, setGuard, trade } from '../core/community.ts'
 import { afford, craft, labelCost, selectWeapon, useItem } from '../core/progression.ts'
-import { clamp, dist } from '../core/math.ts'
-import { jobs, armors, charms, talents, type Talent } from '../data/survivors.ts'
+import { clamp, dist, nearest } from '../core/math.ts'
+import { jobs, armors, charms, talents, repeatable, type Talent } from '../data/survivors.ts'
+import { frequencies, receiver } from '../data/signals.ts'
 import { weapons } from '../data/weapons.ts'
 import { consumables, resources, resourceIds, recipes, facilities, facilityIds, roles, type Resource } from '../data/items.ts'
 import { districts, placeNames, stages, siteNames, siteBounds } from '../data/districts.ts'
@@ -11,12 +13,12 @@ import { Frame, Icon, Key, Meter, Portrait, type Props, type SymbolName } from '
 
 const stuff: Record<Resource, SymbolName>={
   food:'food',water:'water',medkit:'health',grenade:'grenade',scrap:'scrap',ammo:'ammo',fuel:'car',
-  herb:'harvest',seeds:'harvest',cloth:'bag',serum:'infection',
+  herb:'harvest',seeds:'harvest',cloth:'bag',serum:'infection',torch:'sun',
 }
 const talentArt:Record<Talent,SymbolName>={
   magnet:'bag',secondWind:'sprint',fieldCare:'health',backstep:'rotate',barter:'scrap',arc:'aim',
   ricochet:'bolt',scavenger:'map',patience:'clock',flare:'light',medic:'shield',nightVision:'moon',
-  firstAid:'heart',supply:'ammo',meal:'food',
+  firstAid:'heart',supply:'ammo',meal:'food',restore:'tools',detox:'infection',regroup:'sprint',diversion:'signal',
 }
 export const events={supply:'물자 투하',rescue:'구조 신호',blackout:'정전',horde:'감염자 무리'}
 
@@ -30,7 +32,7 @@ export function Level({game}:Props){
         <span className="talent-art"><Icon name={talentArt[id]} size={52}/></span>
         <strong>{talents[id][0]}</strong>
         <p>{talents[id][1]}</p>
-        <span className="opt">{['firstAid','supply','meal'].includes(id)?'즉시 보급':'지속 능력'}<Icon name="arrow" size={18}/></span>
+        <span className="opt">{repeatable.includes(id)?'즉시 효과':'지속 능력'}<Icon name="arrow" size={18}/></span>
       </button>
     )}</div>
   </Frame>
@@ -70,7 +72,7 @@ export function Inventory({game}:Props){
             {usable && <small>사용</small>}
           </button>
         })}</div>
-        <p className="detail">밝은 항목을 눌러 사용하세요. 신호 폭탄은 가까운 적에게 던집니다.</p>
+        <p className="detail">밝은 항목을 눌러 사용하세요. C로 횃불을 놓으면 70초 동안 주변이 밝아집니다.</p>
       </div>
     </div>}
     {tab===1 && <div className="equipment">
@@ -158,12 +160,28 @@ export function Conversation({game}:Props) {
 export function DistrictMap({game}:Props) {
   const sim=game.sim!, s=sim.state, p=s.player
   const [zoom,setZoom]=useState(1)
+  const d=s.defense
+  const lanes=d && d.phase!=='secure' ? approaches(s.stage,d.wave+Number(d.phase==='prepare')) : []
   const range=s.defense ? 34 : zoom===0 ? 133 : zoom===1 ? 48 : 25
   const scale=263/range
   const blocks=sim.world.around(p,range+6)
   const crew=s.people.filter(n=>n.hp>0 && dist(n,p)<range*1.2)
   const buildings=blocks.filter(b=>(b.building || b.site) && dist(b,p)<range)
   const issue=s.quest
+  const home=nearest(p,s.structures,Infinity,o=>o.kind==='shelter' && o.hp>0)
+  function mark(e:MouseEvent<SVGSVGElement>){
+    if(s.defense)return
+    const matrix=e.currentTarget.querySelector('g')?.getScreenCTM()
+    if(!matrix)return
+    const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse())
+    const at={x:Math.round(point.x*10)/10,z:Math.round(point.y*10)/10}
+    if(s.waypoint && dist(at,s.waypoint)<10/scale)game.mark(null)
+    else {
+      const site=frequencies.findIndex((_,index)=>dist(at,receiver(index))<9/scale)
+      if(site>=0)game.mark(receiver(site),frequencies[site].location)
+      else game.mark(at)
+    }
+  }
   const places=buildings.sort((a,b)=>dist(a,p)-dist(b,p)).slice(0,4)
   const label=s.defense ? stages[s.stage].objective : issue.accepted?
     s.kills>=issue.target?'생존자를 만나 의뢰 보상을 받으세요.':'남은 처치 '+(issue.target-s.kills)+'명 · 완료 후 생존자에게 보고하세요.':
@@ -171,7 +189,7 @@ export function DistrictMap({game}:Props) {
   return <Frame game={game} title={districts[s.district].name} subtitle={s.defense?'방어 지도':'탐색 지도'} tag="district">
     <div className="map-layout">
       <div className="map-image">
-        <svg viewBox="-260 -240 520 480" role="img" aria-label="현재 위치와 주변 지도">
+        <svg className={s.defense?'':'plot'} onClick={mark} viewBox="-260 -240 520 480" role="img" aria-label="현재 위치와 주변 지도">
           <g transform={'scale('+scale+') rotate(45) translate('+(-p.x)+' '+(-p.z)+')'}>
             {!s.defense && districts.slice(1).map(d=><circle key={d.id} r={d.radius} fill="none" stroke="#d39356"
               strokeDasharray="3 2" strokeWidth={2/scale}/>)}
@@ -184,9 +202,31 @@ export function DistrictMap({game}:Props) {
                 <rect key={o.id} x={o.x-b.x-.39} y={o.z-b.z-.39} width={isVehicle(o)?1.45:.78} height=".78" fill={isVehicle(o)?'#b083f1':'#b3aa85'}/>:null)}
             </g>)}
             {s.defense && <rect x="-22" y="-22" width="44" height="44" fill="none" stroke="#db6539" strokeWidth=".3"/>}
+            {lanes.map(i=><g key={i} className="front" transform={'rotate('+i*90+')'}>
+              <title>{entrances[i].label} 진입로</title>
+              <path d="M18.5 -2.35H10L7.5 0 10 2.35H18.5Z" fill="#eb6035" fillOpacity=".22"/>
+              <path d="M22 -1.55 20 0 22 1.55M20 -1.55 18 0 20 1.55" fill="none"
+                stroke="#ffb15c" strokeWidth=".67" strokeLinejoin="round"/>
+            </g>)}
             {s.structures.map(o=>o.hp>0 && <rect key={o.id} x={o.x-.67} y={o.z-.67} width="1.34" height="1.34" fill={o.kind==='relay'?'#ff962f':'#86a9b6'}/>)}
             {crew.map(n=><circle key={n.id} cx={n.x} cy={n.z} r={4.6/scale} fill={n.recruited?'#2da883':'#7dffdd'} />)}
             {s.enemies.map(e=><circle key={e.id} cx={e.x} cy={e.z} r={clamp(e.maxHp/125,.48,1.64)*4/scale} fill="#e95843"/>)}
+            {!s.defense && frequencies.map((item,i)=>{
+              const radio=receiver(i)
+              return <g key={item.channel} transform={'translate('+radio.x+' '+radio.z+')'}>
+                <rect x={-5/scale} y={-5/scale} width={10/scale} height={10/scale}
+                  stroke="#152222" strokeWidth={1/scale} fill={s.signals.includes(i)?'#76cfae':'#ffc05e'}/>
+              </g>
+            })}
+            {s.waypoint && <g transform={'translate('+p.x+' '+p.z+')'}>
+              <line x1="0" y1="0" x2={s.waypoint.x-p.x} y2={s.waypoint.z-p.z} stroke="#ffc16a"
+                strokeDasharray={5/scale+' '+4/scale} strokeWidth={1.6/scale}/>
+              <circle cx={s.waypoint.x-p.x} cy={s.waypoint.z-p.z} r={9/scale} stroke="#ffd791" strokeWidth={3/scale} fill="none"/>
+            </g>}
+            {s.torch && <g transform={'translate('+s.torch.x+' '+s.torch.z+')'}>
+              <circle r="6" fill="#f693532f" stroke="#ffab60" strokeWidth=".165"/>
+              <circle r={4/scale} fill="#ffb862"/>
+            </g>}
             {s.parked.map(o=><circle key={o.id} cx={o.x} cy={o.z} r={3/scale} fill="#b083f1"/>)}
             {s.event && ['rescue','supply'].includes(s.event.kind) && <circle cx={s.event.at.x} cy={s.event.at.z} r={11/scale}
               stroke="#ffb658" strokeWidth={2/scale} strokeDasharray="2 1" fill="none"/>}
@@ -201,7 +241,19 @@ export function DistrictMap({game}:Props) {
       </div>
       <article className="map-key">
         <div className="legend"><span>나</span><span>생존자</span><span>적</span><span>물자</span><span>차량</span></div>
+        {!s.defense && <>
+          <div className="map-actions">
+            <button onClick={()=>game.signals()}><Icon name="tower" size={17}/>무전 기록 {s.signals.length}/3</button>
+            {home && <button onClick={()=>game.mark(home,'거처')}>거처 표시</button>}
+            {s.waypoint && <button onClick={()=>game.mark(null)}>표시 해제</button>}
+          </div>
+          <p className="map-tip">{s.waypoint?s.waypoint.label+'　'+Math.ceil(dist(s.waypoint,p))+'m':'지도 위를 클릭해 목적지를 표시하세요.'}</p>
+        </>}
         <h4>{s.defense?'방어 목표':'현재 의뢰'}</h4><p>{label}</p>
+        {lanes.length>0 && <>
+          <h4>{d?.phase==='prepare'?'다음 공세':'현재 공세'} 진입로</h4>
+          <p className="highlight">{lanes.map(i=>entrances[i].label).join('　·　')}</p>
+        </>}
         {s.event && <p className="highlight">{events[s.event.kind]} · {Math.ceil(s.event.end-s.time)}초</p>}
         {!s.defense && <><h4>거리별 지역</h4>{districts.map(d=><p key={d.id}>{d.name}　{d.radius}m 이상</p>)}</>}
         <h4>최근 무전</h4>

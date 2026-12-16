@@ -1,3 +1,4 @@
+import { approaches, entrances } from '../data/fronts.ts'
 import { buildCost, interaction } from '../core/community.ts'
 import { stageReady, weatherNames } from '../core/director.ts'
 import { timeOfDay } from '../core/light.ts'
@@ -17,18 +18,31 @@ function Pins({game}:Props) {
   const view=game.view!
   const activeRoom=run.world.interior(p)
   const guide=game.settings.showGuide
-  const locate=(point:Point,h:number)=>{
+  // Place world labels in screen space, reserving the player's silhouette at every zoom.
+  const head=view.project(p,p.vehicle?2.35:2.05), feet=view.project(p,0)
+  const reserved=[{x:head.x,y:(head.y+feet.y)/2,w:Math.max(34,(feet.y-head.y)*.36),h:(feet.y-head.y)/2+6}]
+  const locate=(point:Point,h:number,width=68,height=22,critical=false)=>{
     const at=view.project(point,h)
-    return {transform:'translate('+Math.round(at.x)+'px,'+Math.round(at.y)+'px)'}
+    const w=width*.5+3, hh=height*.5+2
+    let y=at.y-hh
+    for(let n=0;n<5;n++){
+      const overlap=reserved.find(box=>Math.abs(at.x-box.x)<w+box.w && Math.abs(y-box.y)<hh+box.h)
+      if(!overlap)break
+      y=overlap.y-overlap.h-hh-1
+    }
+    if(!critical && at.y-hh-y>42)return {display:'none'}
+    reserved.push({x:at.x,y,w,h:hh})
+    return {transform:'translate('+Math.round(at.x)+'px,'+Math.round(y+hh)+'px)'}
   }
   const action=interaction(run)
   const props=guide?run.world.props(p,p.job==='police'?10:7.3):[]
   const plan=game.placement
+  const density=s.enemies.length>80
   return <div className="anchors">
     {s.people.map(n=>{
       if(n.hp<=0 || dist2(n,p)>219 || run.world.interior(n)!==activeRoom) return null
       const nearby=dist2(n,p)<25
-      return <div key={n.id} style={locate(n,2.16)} className="pin"><div className={'pin-flag '+(n.essential?'critical':'')}>
+      return <div key={n.id} style={locate(n,2.16,80,26,n.essential)} className="pin"><div className={'pin-flag '+(n.essential?'critical':'')}>
         {(nearby || n.essential || n.recruited) && <span>{n.role==='medic' && <Icon name="health" size={12}/>}
           {n.recruited?n.name:roles[n.role].name}</span>}
         {n.hp<n.maxHp && <Meter value={n.hp} max={n.maxHp} tone="mint"/>}
@@ -36,22 +50,25 @@ function Pins({game}:Props) {
       </div></div>
     })}
     {props.map(o=>{
+      if(o.kind==='radio' && !activeRoom && !p.vehicle)return <div key={o.id} style={locate(o,2.27)} className="pin">
+        <span className="pin-prop radio-pin"><Icon name="tower" size={15}/>무전</span>
+      </div>
       if((!isVehicle(o) && !searchable(o)) || s.looted[o.id]>s.time || run.world.interior(o)!==activeRoom || p.vehicle) return null
-      return <div key={o.id} style={locate(o,isVehicle(o)?1.97:1.31)} className="pin">
+      return <div key={o.id} style={locate(o,isVehicle(o)?1.97:1.31,26,25)} className="pin">
         <span className="pin-prop"><Icon name={isVehicle(o)?'car':'storage'} size={14}/></span>
       </div>
     })}
     {s.structures.map(o=>{
-      if(o.hp<=0 || dist2(p,o)>340)return null
-      if(o.kind!=='relay' && o.hp===o.maxHp && !o.grown && dist2(o,p)>13)return null
+      if(o.hp<=0 || dist2(p,o)>340 || run.world.interior(o)!==activeRoom)return null
+      if(o.kind!=='relay' && !o.grown && (density && o.hp>o.maxHp*.42 || o.hp===o.maxHp && dist2(o,p)>13))return null
       const height=o.kind==='relay'?3.97:o.kind==='trap'||o.kind==='farm' ? .94:o.kind==='lamp'?2.7:2.02
-      return <div className="pin" style={locate(o,height)} key={o.id}><div className="pin-flag ally">
+      return <div className="pin" style={locate(o,height,78,25,!!o.grown || o.kind==='relay')} key={o.id}><div className="pin-flag ally">
         <span>{o.kind==='relay'?'송신기':o.grown?'수확 가능':facilities[o.kind].name}</span>
         <Meter value={o.hp} max={o.maxHp} tone={o.hp<o.maxHp*.4?'red':'mint'}/>
       </div></div>
     })}
     {s.enemies.filter(e=>e.hp>0 && (e.windupEnd>s.time || s.time-e.hitAt<1.5) && dist2(p,e)<162).slice(0,22).map(e=>
-      <div className="pin" style={locate(e,isBoss(e.kind)?3.16:e.kind==='crawler' ? .88:2.12)} key={e.id}>
+      <div className="pin" style={locate(e,isBoss(e.kind)?3.16:e.kind==='crawler' ? .88:2.12,36,e.windupEnd>s.time?29:6,e.windupEnd>s.time)} key={e.id}>
         <div className="pin-flag hostile">{e.windupEnd>s.time && <strong>!</strong>}<Meter value={e.hp} max={e.maxHp} tone="red"/></div>
       </div>)}
     {plan?<div className={'plan-note'+(plan.issue?' invalid':'')}>
@@ -66,13 +83,14 @@ function Compass({game}:Props) {
   const boss=s.enemies.find(e=>isBoss(e.kind))
   const relay=s.structures.find(o=>o.kind==='relay')
   const event=s.event?.kind==='supply' || s.event?.kind==='rescue' ? s.event : undefined
-  const at=event?.at ?? boss ?? relay
-  if(!at || dist2(at,p)<76) return null
+  const pin=s.waypoint
+  const at=pin ?? (event && dist2(event.at,p)>=76 ? event.at : boss ?? relay)
+  if(!at || dist2(at,p)<(at===pin?6:76)) return null
   const aim=game.view!.project(at,.4)
   const x=aim.x-innerWidth*.5, y=aim.y-innerHeight*.5
   const angle=Math.atan2(y,x)
   const scale=Math.min((innerWidth*.45-74)/Math.abs(x),(innerHeight*.39-64)/Math.abs(y),1)
-  const label=event?events[event.kind]:boss?enemies[boss.kind].name:'송신기'
+  const label=pin?pin.label:event && at===event.at?events[event.kind]:boss?enemies[boss.kind].name:'송신기'
   return <div className="compass" style={{left:innerWidth*.5+x*scale,top:innerHeight*.5+y*scale}}>
     <i style={{transform:'rotate('+angle+'rad)'}}><Icon name="arrow" size={19}/></i>{label} {Math.ceil(dist(at,p))}m
   </div>
@@ -117,7 +135,9 @@ function Objective({game}:Props) {
       <p>{mission.goal==='evacuate'? '구조 '+Math.min(2,d.rescued)+'/2명　':mission.goal==='last'?'보스 '+d.bossKills+'/3　':''}
         {mission.objective}{['power','evacuate','last'].includes(mission.goal) && stageReady(s) && ' ✓'}
       </p>
-      {d.phase==='prepare' && <span className="start-wave"><Key>Enter</Key>공세 시작</span>}
+      {d.phase==='prepare' && <span className="start-wave">
+        <Key>Enter</Key>공세 시작　·　<Key>M</Key>{approaches(s.stage,d.wave+1).map(i=>entrances[i].label).join(' / ')}
+      </span>}
     </div>}
     {boss && <div className="boss"><div><Icon name="skull" size={18}/><strong>{enemies[boss.kind].name}</strong></div>
       <Meter value={boss.hp} max={boss.maxHp} tone="red"/></div>}
@@ -168,9 +188,13 @@ export function Hud({game}:Props){
         <span>{timeOfDay(s)}</span><span title={weatherNames[s.weather]}><Icon name={weather} size={18}/></span></div>
       <div className="counters"><span><Icon name="clock" size={15}/>{formatTime(s.time)}</span>
         <span><Icon name="skull" size={16}/>{s.kills}</span><span><Icon name="scrap" size={15}/>{p.pack.scrap}</span></div>
+      {s.torch && <p><Key>C</Key> 횃불　{Math.ceil(s.torch.expires-s.time)}초　·　{Math.round(dist(s.torch,p))}m</p>}
       {s.quest.accepted && <p>{s.kills>=s.quest.target?'의뢰 완료 · 생존자에게 보고':'의뢰　'+(s.quest.target-s.kills)+'명 남음'}</p>}
     </section>
     <nav className="utility">
+      {!s.defense && s.signals.length===3 && <button className="supply-call" aria-label="긴급 보급" onClick={()=>game.interact('supply')}>
+        <Icon name="storage" size={18}/><Key>T</Key>{s.callReady>s.time?Math.ceil(s.callReady-s.time)+'초':'보급'}</button>}
+      {!s.defense && <button onClick={()=>game.signals()} title="무전 기록" aria-label="무전 기록"><Icon name="tower" size={18}/><Key>J</Key></button>}
       <button onClick={()=>game.show('inventory')} aria-label="가방"><Icon name="bag" size={18}/><Key>I</Key></button>
       <button onClick={()=>game.show('build')} aria-label="시설 건설"><Icon name="tools" size={18}/><Key>B</Key></button>
       <button onClick={()=>game.show('map')} aria-label="지도"><Icon name="map" size={18}/><Key>M</Key></button>

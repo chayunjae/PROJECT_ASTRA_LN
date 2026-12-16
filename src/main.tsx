@@ -8,6 +8,8 @@ import './ui/menus.css'
 import './ui/panels.css'
 import './ui/field.css'
 import './ui/hud.css'
+import './ui/radio.css'
+import { Radio } from './ui/radio.tsx'
 import { Game } from './platform/controller.ts'
 import { Title, ChooseSurvivor, Stages } from './ui/menus.tsx'
 import { Hud } from './ui/hud.tsx'
@@ -19,7 +21,7 @@ const game = new Game(canvas)
 const root = createRoot(document.getElementById('ui')!)
 const panels = {
   save:Files, load:Files, instructions:Instructions, settings:Settings, credits:Credits,
-  pause:Pause, restart:Restart, inventory:Inventory, map:DistrictMap, build:Construction, dialog:Conversation, level:Level,
+  signals:Radio, pause:Pause, restart:Restart, inventory:Inventory, map:DistrictMap, build:Construction, dialog:Conversation, level:Level,
 }
 
 function App() {

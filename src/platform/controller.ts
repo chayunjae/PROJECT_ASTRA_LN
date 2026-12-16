@@ -14,7 +14,7 @@ import { readSlots, restore, saveSlot, type Snapshot } from './saves.ts'
 
 export type Screen = 'title' | 'stages' | 'select' | 'loading' | 'play' | 'over' | 'error'
 export type Panel = 'pause' | 'instructions' | 'settings' | 'save' | 'load' | 'inventory' | 'build' |
-  'map' | 'level' | 'dialog' | 'restart' | 'credits'
+  'signals' | 'map' | 'level' | 'dialog' | 'restart' | 'credits'
 export interface Placement { kind: Facility; at: Point; issue: string }
 
 const panels: Record<string, Panel> = { Tab: 'inventory', KeyI: 'inventory', KeyM: 'map', KeyB: 'build' }
@@ -45,6 +45,7 @@ export class Game {
   look = { ...defaultLook }
   placement?: Placement
   talkId?: number
+  transmission = -1
   private stack: Panel[] = []
   private ready?: Promise<WorldView>
   private revision = 0
@@ -151,8 +152,10 @@ export class Game {
     }
   }
 
-  private resetKeys() {
-    this.keys.clear()
+  private resetKeys(keepDirection=false) {
+    if (keepDirection) {
+      for (const key of this.keys) if (!/^(Key[WASD]|Arrow(Up|Right|Down|Left)|Shift(Left|Right))$/.test(key)) this.keys.delete(key)
+    } else this.keys.clear()
     this.pressing = false
     this.carry = this.last = 0
   }
@@ -173,7 +176,7 @@ export class Game {
     if (this.panel) this.stack.push(this.panel)
     this.panel = panel
     this.placement = undefined
-    this.resetKeys()
+    this.resetKeys(panel==='level')
     this.sound.play('confirm')
     this.scene()
     this.emit()
@@ -183,8 +186,9 @@ export class Game {
     if (this.panel === 'level' && this.sim?.state.pending.length) return
     this.sound.play('cancel')
     if (this.panel) {
+      const resume=this.panel==='level'
       this.panel = this.stack.pop() ?? null
-      this.resetKeys()
+      this.resetKeys(resume)
       this.scene()
       this.emit()
     } else if (this.screen === 'play') {
@@ -292,13 +296,24 @@ export class Game {
     }
   }
 
+  signals(index=-1) {
+    if(!this.sim || this.sim.state.defense)return
+    this.transmission=index
+    this.show('signals')
+  }
+  mark(point:Point|null,label='지도 표시') {
+    if(!this.sim || this.sim.state.defense) return
+    this.sim.state.waypoint=point?{x:point.x,z:point.z,label}:null
+    this.emit()
+  }
+
   interact(action: InstantAction) {
     if (!this.sim || this.paused) return
     const id = this.sim.act(action, this.readInput())
     if (typeof id === 'number') {
       this.talkId = id
       this.show('dialog')
-    }
+    } else if (id) this.signals(id.signal)
     this.emit()
   }
 
@@ -390,6 +405,7 @@ export class Game {
       return
     }
     if (this.panel) {
+      if (code==='KeyJ' && this.panel==='signals' && !e.repeat) { this.close(); return }
       if (panels[code] === this.panel && (code !== 'Tab' || document.activeElement?.getAttribute('role')==='dialog') && !e.repeat) {
         e.preventDefault()
         this.close()
@@ -399,7 +415,8 @@ export class Game {
     if (['Tab','Space','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code)) e.preventDefault()
     if (e.repeat) return
     this.keys.add(code)
-    if (panels[code]) this.show(panels[code])
+    if(code==='KeyJ')this.signals()
+    else if (panels[code]) this.show(panels[code])
     else if (actions[code]) this.interact(actions[code])
     else if (/^Digit[0-9]$/.test(code) && this.sim) {
       const id = this.sim.state.player.weapons[(Number(code.slice(5))+9)%10]
