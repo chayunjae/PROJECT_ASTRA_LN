@@ -1,0 +1,311 @@
+{
+  "tool": "Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)",
+  "exported": "2026-12-16",
+  "method": "tools/actors/make_blend.py --resume",
+  "actors": [
+    {
+      "name": "survivor",
+      "bones": 17,
+      "clips": 19,
+      "meshes": 12,
+      "views": 8,
+      "glb": {
+        "bytes": 1214380,
+        "sha256": "9aac892e27cf66932131e8c23919476e70a89462feef510d32974f274bc65d4a"
+      },
+      "blend": {
+        "bytes": 884895,
+        "sha256": "dd40b8d565976ea3d4851d27b00d8e4f244b43b2d4ba4c14e24264b8836b6474"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "infected",
+      "bones": 17,
+      "clips": 6,
+      "meshes": 2,
+      "views": 8,
+      "glb": {
+        "bytes": 467412,
+        "sha256": "c21406d49908d5306284f0d6ba5033d95c19be7409450d95cc08e15a8cd14f0a"
+      },
+      "blend": {
+        "bytes": 392780,
+        "sha256": "1c6b450365dbb9714972380dba45912a3b6a54104288dcddc8fcdd91d4e49854"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "runner",
+      "bones": 17,
+      "clips": 6,
+      "meshes": 2,
+      "views": 8,
+      "glb": {
+        "bytes": 506268,
+        "sha256": "6c654d5a14684f3919ec221750d9005dcdb21548d7473a8d16f85f330a2ac6f8"
+      },
+      "blend": {
+        "bytes": 409109,
+        "sha256": "c623224e25bf5f0e7d216c8702a8ca301d9f29c2cb35932b7c3b0145ac402b37"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "crawler",
+      "bones": 17,
+      "clips": 6,
+      "meshes": 2,
+      "views": 8,
+      "glb": {
+        "bytes": 478784,
+        "sha256": "fed1991b4576019252939f588ff0c96fe41ee685bbc2be393d76a27001806fda"
+      },
+      "blend": {
+        "bytes": 390710,
+        "sha256": "7bdc577fb353590b2674b95af5d167396640d67a48133f8b71d65ae3c7e94ab3"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "brute",
+      "bones": 17,
+      "clips": 6,
+      "meshes": 2,
+      "views": 8,
+      "glb": {
+        "bytes": 526100,
+        "sha256": "c69aecb3a44e8cf0c4ab01fce0edd5785bacb6c7f6c6aa18dd8b6da05ad103a5"
+      },
+      "blend": {
+        "bytes": 411500,
+        "sha256": "95077c61d4704d1fe58f39f0380252b03a252cd86fe49b76d22f2e7eb1170019"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "spitter",
+      "bones": 17,
+      "clips": 6,
+      "meshes": 2,
+      "views": 8,
+      "glb": {
+        "bytes": 500504,
+        "sha256": "2b50178064453a24c77c4756ac07e71dbfe041e22c3fda6680a2467ac6f6d4ac"
+      },
+      "blend": {
+        "bytes": 408910,
+        "sha256": "eb66c793d63e0dfba6e59e1321a88cfa039e0a6c9217381729b7741a6106f93c"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "screamer",
+      "bones": 17,
+      "clips": 6,
+      "meshes": 2,
+      "views": 8,
+      "glb": {
+        "bytes": 490700,
+        "sha256": "69217aa2f840ada197c03ba44d46bf09fa49ba616ff6be7e8e6660d6711f0790"
+      },
+      "blend": {
+        "bytes": 401450,
+        "sha256": "07f5aedf436b3b7eca23a606b34f72b72ba00532d8da89318a82e02a498256da"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "leaper",
+      "bones": 17,
+      "clips": 6,
+      "meshes": 2,
+      "views": 8,
+      "glb": {
+        "bytes": 510632,
+        "sha256": "2117c6ff010c581e47e02cfd079634d63dc3402026cb04a2cb73f3b4cafc1b9d"
+      },
+      "blend": {
+        "bytes": 412085,
+        "sha256": "5d9e95e8658d63290a838f02db7cf6331d67b17232100bde2f5c9c6d2547b318"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "carrier",
+      "bones": 17,
+      "clips": 6,
+      "meshes": 2,
+      "views": 8,
+      "glb": {
+        "bytes": 577572,
+        "sha256": "d03b43e0b614478525b905c8a4a28256fc25283338f3359e196426a96bd354d5"
+      },
+      "blend": {
+        "bytes": 432177,
+        "sha256": "ba6b533686b807be6ec7c8a94d975aec2463caf6840ba6d5151e59cb554b6726"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "armored",
+      "bones": 17,
+      "clips": 6,
+      "meshes": 2,
+      "views": 8,
+      "glb": {
+        "bytes": 571956,
+        "sha256": "f2563185a035d77751ce74386a3c80b2690f1cb0abb93c7e35fb925701fdef60"
+      },
+      "blend": {
+        "bytes": 427258,
+        "sha256": "7b41d0b1e282e107a205d8a74b9674a65a22fde850c2653eccaf6560b4f845bb"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "raider",
+      "bones": 17,
+      "clips": 6,
+      "meshes": 3,
+      "views": 8,
+      "glb": {
+        "bytes": 502268,
+        "sha256": "bda75b6016badce3dee8fcdbf0ab9d71704f1c13e633402cc5e0d43ae86c49cd"
+      },
+      "blend": {
+        "bytes": 405857,
+        "sha256": "029547e09779edd5ff5834de2030e1cd51bb7a7c8a3af91ae84bf9c09f347d53"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "warden",
+      "bones": 17,
+      "clips": 6,
+      "meshes": 2,
+      "views": 8,
+      "glb": {
+        "bytes": 590500,
+        "sha256": "bf0821acaf150dd6f57020a0747e50d79158bfd8bcd5e27f57668e5200edd946"
+      },
+      "blend": {
+        "bytes": 439976,
+        "sha256": "78ac31838bc075e03a1f375382c142edbba34b40feefd30fa9acbb8fd9ef07b8"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "matron",
+      "bones": 17,
+      "clips": 6,
+      "meshes": 2,
+      "views": 8,
+      "glb": {
+        "bytes": 707128,
+        "sha256": "f258021e787e9be0dceedab37ab8341c82601a724623eca989a0f22d4320b9ac"
+      },
+      "blend": {
+        "bytes": 497016,
+        "sha256": "d2ba0d8d19d4b687ed107a9626825f34c3024d4a26707e4630c55f95311a54de"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "dredger",
+      "bones": 17,
+      "clips": 6,
+      "meshes": 2,
+      "views": 8,
+      "glb": {
+        "bytes": 587448,
+        "sha256": "8613190499e148759a7fdc776d3ce3ca37ed2e46d95ca358cb2028834ebe567c"
+      },
+      "blend": {
+        "bytes": 427619,
+        "sha256": "c9ae2e81478112b7fd9352b49685b65b4c7d15949bfaab8d7906107931c0945e"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "medic",
+      "bones": 17,
+      "clips": 7,
+      "meshes": 4,
+      "views": 8,
+      "glb": {
+        "bytes": 816280,
+        "sha256": "3f47cdf7e4d9fe581d9d038077d7946a9a858e7874096c11c82630765fbc1235"
+      },
+      "blend": {
+        "bytes": 549687,
+        "sha256": "731e6aef52e040ca01032a2b22fe8c0734794de7c064d879c77688e5cd703613"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "scout",
+      "bones": 17,
+      "clips": 7,
+      "meshes": 4,
+      "views": 8,
+      "glb": {
+        "bytes": 817308,
+        "sha256": "26d6c1ed15f9207ec996fbecab5ee1a2eb5cec1e3a2ed230fc1bf81222ef58c6"
+      },
+      "blend": {
+        "bytes": 550181,
+        "sha256": "0199dbee88177801fc0c01f81a769ca659cb3363dac921b8b42736914deb0bd3"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "mechanic",
+      "bones": 17,
+      "clips": 7,
+      "meshes": 4,
+      "views": 8,
+      "glb": {
+        "bytes": 817788,
+        "sha256": "ffe39d806a9d896a91300d8d5b311eb8706d7a9fd56aa65068985105f4240537"
+      },
+      "blend": {
+        "bytes": 552745,
+        "sha256": "67e08f8bd9c68f22eb84c84c3be827b06117e0509946a115f535cf182b5f29a7"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "grower",
+      "bones": 17,
+      "clips": 7,
+      "meshes": 4,
+      "views": 8,
+      "glb": {
+        "bytes": 844660,
+        "sha256": "bbb56027817025fc9826d2ce58c9f3b8c4e21f483df138be3403f385db498a1d"
+      },
+      "blend": {
+        "bytes": 559053,
+        "sha256": "bfdb1343aced3ddbe737ddb3b5a0816caac9cad7fb6f5a801436ecdeaf2df9b8"
+      },
+      "verifiedOnReopen": true
+    },
+    {
+      "name": "trader",
+      "bones": 17,
+      "clips": 7,
+      "meshes": 4,
+      "views": 8,
+      "glb": {
+        "bytes": 839884,
+        "sha256": "2bf6692ea1987202c4865a855ead79e5b5fa8686acee0c8d9deff8ebd7e76cee"
+      },
+      "blend": {
+        "bytes": 559596,
+        "sha256": "76a5bdbea8b7b570980ff4e78684ddd03ae9c7e5c3b5d0786dcb9b2959fec55a"
+      },
+      "verifiedOnReopen": true
+    }
+  ]
+}

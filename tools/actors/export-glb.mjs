@@ -1,7 +1,8 @@
 // Export the actual proportioned character and the sampled sprite animation
 // rig as glTF 2.0. No headless renderer or runtime framework is required.
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { dot, sub, unit, cross, place, actorIds, anatomy, clipMap, pose, parents, gearNames } from '../../public/art/actors/rig.mjs'
+import { dot, sub, unit, cross, place, actorIds, anatomy, clipMap, parents, gearNames } from '../../public/art/actors/rig.mjs'
+import { pose } from '../../public/art/actors/motion.mjs'
 import { buildActor } from '../../public/art/actors/model.mjs'
 import { buildProp } from '../../public/art/actors/props.mjs'
 
@@ -123,9 +124,12 @@ function modelFile(shape) {
     props.push({index,prop})
   }
   for (const [name,clip] of Object.entries(clipMap(shape.id).clips)) {
-    const count = Math.max(2,clip.count+(clip.loop?1:0))
+    // Preserve all original sprite times while sampling contacts more densely for
+    // viewers which interpolate the local joints before applying the skeleton.
+    const density = ({walk:4,sprint:8,dash:5,fall:8,mine:16,hurt:4,attack:3,idle:4,death:1})[name]??2
+    const count = 1 + density * Math.max(1, clip.count - (clip.loop ? 0 : 1))
     const keys = Array.from({length:count}, (_,i)=>pose(shape,name,i/(count-1)))
-    const input = accessor(Float32Array.from(keys,(_,i)=>i/clip.fps),'SCALAR',{bounds:true})
+    const input = accessor(Float32Array.from(keys,(_,i)=>i/(density*clip.fps)),'SCALAR',{bounds:true})
     const channels = [], samplers = []
     const channel=(node,path,values)=>{
       const output = accessor(new Float32Array(values.flat()),path === 'rotation' ? 'VEC4' : 'VEC3')

@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { crc32, deflateSync } from 'node:zlib'
-import { actorIds, anatomy, clipMap, pose } from '../../public/art/actors/rig.mjs'
+import { actorIds, anatomy, clipMap } from '../../public/art/actors/rig.mjs'
+import { pose } from '../../public/art/actors/motion.mjs'
 import { baker, bake, tile, pivot, pixelsPerMeter } from '../../public/art/actors/raster.mjs'
 
 const output = new URL('../../public/art/actors/', import.meta.url)
@@ -56,3 +57,30 @@ for (const id of ids) {
 }
 writeFileSync(new URL('manifest.json',output),JSON.stringify(manifest,null,2)+'\n')
 contactSheet(ids, sample ? 'sample.png' : 'cast.png')
+
+// One consistent scale, direction and ground reference per row for visual QA.
+function movementSample() {
+  const frames = [
+    ['survivor','walk',2,'bat'], ['survivor','sprint',2,'bat'],
+    ['survivor','dash',1,'bat'], ['survivor','hurt',1], ['survivor','fall',2],
+    ['infected','walk',1], ['infected','fall',1], ['crawler','walk',2],
+  ]
+  const width=tile*8, height=tile*frames.length
+  const rgba = new Uint8ClampedArray(width*height*4)
+  for (const [row,[id,clip,dir,gear]] of frames.entries()) {
+    const shape = anatomy(id)
+    if (gear) shape.weapon = gear
+    const stamp = baker(shape)
+    const {count,loop} = clipMap(id).clips[clip]
+    for (let i=0; i<8; i++) {
+      const f = loop ? i / 8 : Math.round(i / 7 * (count-1)) / (count-1)
+      stamp(pose(shape,clip,f), dir, rgba, width, i*tile, row*tile)
+    }
+  }
+  for (let i=0; i<rgba.length; i+=4) if (!rgba[i+3]) {
+    const y = Math.floor(i / (4*width))
+    rgba.set(y%tile === pivot[1] ? [51,72,76,255] : [29,44,50,255],i)
+  }
+  png(new URL('movement.png',art), {width,height,rgba})
+}
+if (!sample) movementSample()

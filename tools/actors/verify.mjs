@@ -94,7 +94,9 @@ for (const weapon of gearNames) {
   const shape = anatomy('survivor')
   shape.weapon = weapon
   const { width,height,rgba } = bake(shape,false,true)
-  const layout = movementLayout()
+  const layout = movementLayout(weapon)
+  assert.ok(width <= 4096 && height <= 4096)
+  assert.equal(layout.clips.movingAttack.phases,4)
   assert.equal(width,layout.columns*tile)
   assert.equal(height,layout.rows*tile)
   carries.add(crc32(rgba))

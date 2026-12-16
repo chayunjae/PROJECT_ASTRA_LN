@@ -10,7 +10,7 @@
     "survivor": {
       "src": "survivor.png",
       "columns": 28,
-      "rows": 27,
+      "rows": 28,
       "clips": {
         "idle": {
           "start": 0,
@@ -22,7 +22,8 @@
           "start": 4,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.62
         },
         "attack": {
           "start": 12,
@@ -52,7 +53,8 @@
           "start": 27,
           "count": 8,
           "fps": 15,
-          "loop": true
+          "loop": true,
+          "stride": 2.66
         },
         "reload": {
           "start": 35,
@@ -119,6 +121,12 @@
           "count": 6,
           "fps": 10,
           "loop": false
+        },
+        "dash": {
+          "start": 92,
+          "count": 6,
+          "fps": 27.272727272727273,
+          "loop": false
         }
       }
     },
@@ -137,7 +145,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.12
         },
         "attack": {
           "start": 11,
@@ -180,7 +189,8 @@
           "start": 3,
           "count": 8,
           "fps": 14,
-          "loop": true
+          "loop": true,
+          "stride": 2.02
         },
         "attack": {
           "start": 11,
@@ -223,7 +233,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 0.75
         },
         "attack": {
           "start": 11,
@@ -266,7 +277,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.12
         },
         "attack": {
           "start": 11,
@@ -309,7 +321,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.12
         },
         "attack": {
           "start": 11,
@@ -352,7 +365,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.12
         },
         "attack": {
           "start": 11,
@@ -395,7 +409,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 2.02
         },
         "attack": {
           "start": 11,
@@ -438,7 +453,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.12
         },
         "attack": {
           "start": 11,
@@ -481,7 +497,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.12
         },
         "attack": {
           "start": 11,
@@ -524,7 +541,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.62
         },
         "attack": {
           "start": 11,
@@ -567,7 +585,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.12
         },
         "attack": {
           "start": 11,
@@ -610,7 +629,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.12
         },
         "attack": {
           "start": 11,
@@ -653,7 +673,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.12
         },
         "attack": {
           "start": 11,
@@ -696,7 +717,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.62
         },
         "attack": {
           "start": 11,
@@ -745,7 +767,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.62
         },
         "attack": {
           "start": 11,
@@ -794,7 +817,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.62
         },
         "attack": {
           "start": 11,
@@ -843,7 +867,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.62
         },
         "attack": {
           "start": 11,
@@ -892,7 +917,8 @@
           "start": 3,
           "count": 8,
           "fps": 10,
-          "loop": true
+          "loop": true,
+          "stride": 1.62
         },
         "attack": {
           "start": 11,

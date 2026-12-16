@@ -1,6 +1,7 @@
 // Orthographic offline-style sprite baker shared by Node and the equipment
 // preview worker. Only small scratch buffers survive between animation frames.
-import { pose, clipMap } from './rig.mjs'
+import { clipMap } from './rig.mjs'
+import { pose, walkingAction } from './motion.mjs'
 import { buildActor } from './model.mjs'
 import { buildProp } from './props.mjs'
 
@@ -140,13 +141,28 @@ export function baker(shape) {
   return stamp
 }
 
-export function movementLayout() {
-  const { idle,walk,sprint } = clipMap('survivor').clips
-  return { columns:16, rows:10, clips:{ idle,walk,sprint:{ ...sprint, start:idle.count + walk.count } } }
+export function movementLayout(weapon) {
+  const all = clipMap('survivor').clips
+  const clips = {}
+  let start = 0
+  function append(name, base, phases = 1) {
+    clips[name] = { ...all[base], start, phases }
+    start += all[base].count * phases
+  }
+  for (const base of ['idle','walk','sprint','dash']) append(base,base)
+  if (weapon) {
+    append('movingAttack',weapon,4)
+    if (!['axe','bat','knife'].includes(weapon)) {
+      append('reload','reload')
+      append('movingReload','reload',4)
+    }
+  }
+  // 24 columns and up to 27 rows always fit within a 4096px texture.
+  return { columns:24, rows:Math.ceil(start / 3), clips, weapon }
 }
 
 export function bake(shape, preview = false, movement = false) {
-  const layout = movement ? movementLayout() : clipMap(shape.id)
+  const layout = movement ? movementLayout(shape.weapon) : clipMap(shape.id)
   const columns = preview ? 8 : layout.columns
   const width = tile * columns, height = tile * (preview ? 1 : layout.rows)
   const rgba = new Uint8ClampedArray(width * height * 4)
@@ -155,10 +171,14 @@ export function bake(shape, preview = false, movement = false) {
   for (const [name,clip] of Object.entries(clips)) {
     for (let f=0; f<clip.count; f++) {
       const t = f/Math.max(1, clip.count - (clip.loop ? 0 : 1))
-      const bones = pose(shape,name,t)
-      for (let dir=0; dir<8; dir++) {
-        const cell = (clip.start + f) * 8 + dir
-        stamp(bones, dir, rgba, width, (cell%columns)*tile, Math.floor(cell/columns)*tile)
+      const phases = clip.phases ?? 1
+      for (let phase = 0; phase < phases; phase++) {
+        const bones = phases === 1 ? pose(shape,name,t) :
+          walkingAction(shape,name === 'movingAttack' ? shape.weapon : 'reload',t,phase / phases)
+        for (let dir=0; dir<8; dir++) {
+          const cell = (clip.start + f * phases + phase) * 8 + dir
+          stamp(bones, dir, rgba, width, (cell%columns)*tile, Math.floor(cell/columns)*tile)
+        }
       }
     }
   }

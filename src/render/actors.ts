@@ -8,16 +8,11 @@ import type { WeaponId } from '../data/weapons.ts'
 import type { Appearance } from '../data/survivors.ts'
 import { dist2, type Point } from '../core/math.ts'
 import { darkness } from '../core/light.ts'
-
-interface Animation {
-  start: number
-  count: number
-  fps: number
-  loop: boolean
-}
+import { animationTile, Gait, type Animation } from './motion.ts'
 
 export interface Layout {
   src: string
+  weapon?: WeaponId
   columns: number
   rows: number
   clips: Record<string, Animation>
@@ -76,11 +71,8 @@ function bakeLook(look: Appearance, signal: AbortSignal | undefined, flags: {
   })
 }
 
-export function spriteFrame(layout: Layout, clip: string, seconds: number, dir: number) {
-  const sequence = layout.clips[clip] ?? layout.clips.idle
-  const tick = Math.max(0, Math.floor(seconds * sequence.fps))
-  const frame = sequence.loop ? tick % sequence.count : Math.min(tick, sequence.count - 1)
-  return (sequence.start + frame) * 8 + dir
+export function spriteFrame(layout: Layout, clip: string, seconds: number, dir: number, phase?: number) {
+  return animationTile(layout.clips[clip] ?? layout.clips.idle, seconds, dir, phase)
 }
 
 function atlasUV(material: MeshBasicMaterial | MeshDepthMaterial) {
@@ -308,6 +300,7 @@ class SurvivorRim {
 
 export class Cast {
   private readonly batches = new Map<string, CastBatch>()
+  private readonly gait = new Gait()
   private readonly scene: Scene
   private readonly elevation: number
   private readonly manifest: Manifest
@@ -385,7 +378,11 @@ export class Cast {
     const spec = b.layout
     const p = s.player
     const time = s.time + over
+    const size = sizes[key] ?? 1
+    const stride = spec.clips[movingClip].stride ?? 1.5
+    const phase = this.gait.sample(actor, s.time, stride * size)
     let clip = actor.moving ? movingClip : 'idle'
+    let dir = actor.dir
     let seconds = time + actor.id * .139
     const recent = time - actor.actionAt
     const hit = time - actor.hitAt
@@ -396,21 +393,31 @@ export class Cast {
     } else if (actor.stunUntil > s.time && actor.action === 'fall') {
       clip = 'fall'
       seconds = recent
+    } else if (actor === p && p.dodgeUntil > s.time) {
+      clip = 'dash'
+      dir = p.dodgeDir
+      seconds = spec.clips.dash.count / spec.clips.dash.fps - (p.dodgeUntil - s.time)
     } else if (hit < .165) {
       clip = 'hurt'
       seconds = hit
     } else if (actor === p && p.reloadEnd > s.time) {
       clip = 'reload'
       seconds = recent / Math.max(.01, p.reloadEnd - actor.actionAt)
-    } else if (action && !action.loop && recent < action.count / action.fps) {
+    } else if (actor.action !== 'reload' && action && !action.loop && recent < action.count / action.fps) {
       clip = actor.action
       seconds = recent
     }
-    if (actor === p && spec.clips[clip]?.loop) b = this.batches.get('carry') ?? b
-    const frame = spriteFrame(b.layout, clip, seconds, actor.dir)
+    if (actor === p) {
+      const carried = this.batches.get('carry')
+      if (carried && carried.layout.weapon === p.weapon) {
+        if (actor.moving && clip === p.weapon) clip = 'movingAttack'
+        if (actor.moving && clip === 'reload') clip = 'movingReload'
+        if (carried.layout.clips[clip]) b = carried
+      }
+    }
+    const frame = spriteFrame(b.layout, clip, seconds, dir, phase)
     const jump = 'lungeEnd' in actor && typeof actor.lungeEnd === 'number' && actor.lungeEnd > s.time &&
       'kind' in actor && actor.kind === 'leaper' ? .65 * Math.sin(Math.PI * (actor.lungeEnd - s.time) / .43) : 0
-    const size = sizes[key] ?? 1
     this.contacts.add(actor, size * (1 - .27 * jump))
     b.draw(actor, frame, tint, light, Math.max(0, 1 - hit * 8), .09 + jump, size)
     if (actor === p) this.rim.mark(b, frame, this.manifest.tile, s, this.crowded)
