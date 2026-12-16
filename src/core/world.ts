@@ -9,6 +9,22 @@ export const buildingHalf = 6
 export const doorHalf = 1.25
 export const defenseLimit = 22
 
+// Leave room for the full collision radius while pulling away from the perimeter.
+export function alignVehicle(p: Point) {
+  const lane = defenseLimit - 1.22
+  if (Math.abs(p.x) > defenseLimit - .9) p.x = Math.sign(p.x) * lane
+  if (Math.abs(p.z) > defenseLimit - .9) p.z = Math.sign(p.z) * lane
+}
+
+export function overlapsParked(car: Point & { angle:number }, point: Point, radius: number) {
+  if (dist2(car,point)>14) return false
+  const dx = point.x - car.x
+  const dz = point.z - car.z
+  const sin = Math.sin(car.angle)
+  const cos = Math.cos(car.angle)
+  return Math.abs(dx * cos - dz * sin) < 1 + radius && Math.abs(dx * sin + dz * cos) < 2.07 + radius
+}
+
 export interface Prop extends Point {
   id: string
   kind: PropKind
@@ -92,6 +108,7 @@ function generateBlock(s: RunState, col: number, row: number): Block {
     const obj: Prop = { id: block.id + ':' + block.props.length, kind, x: x + dx, z: z + dz,
       halfX: side ? depth : width, halfZ: side ? width : depth, hp,
       yaw: side ? Math.PI / 2 : 0, variant: Math.floor(random(stream) * 13), indoor }
+    if (s.defense && start && s.parkingLayout && isVehicle(obj)) alignVehicle(obj)
     block.props.push(obj)
     if (width) block.solids.push({ x: obj.x, z: obj.z, halfX: obj.halfX, halfZ: obj.halfZ, prop: obj })
   }
@@ -234,14 +251,7 @@ export class World {
       if (Math.abs(box.x - point.x) >= box.halfX + radius || Math.abs(box.z - point.z) >= box.halfZ + radius) continue
       if ((!box.prop || this.intact(box.prop)) && overlaps(point, radius, box)) return true
     }
-    for (const car of this.state.parked) {
-      if (dist2(car, point) > 14) continue
-      const dx = point.x - car.x
-      const dz = point.z - car.z
-      const sin = Math.sin(car.angle)
-      const cos = Math.cos(car.angle)
-      if (Math.abs(dx * cos - dz * sin) < 1 + radius && Math.abs(dx * sin + dz * cos) < 2.07 + radius) return true
-    }
+    for (const car of this.state.parked) if (overlapsParked(car,point,radius)) return true
     if (dynamic) for (const object of this.state.structures) {
       if (object.hp > 0 && object.kind !== 'trap' && object.kind !== 'farm' &&
         dist2(point, object) < sq(radius + object.radius)) return true
@@ -278,19 +288,19 @@ export class World {
     return moved
   }
 
-  findFree(point: Point, radius = .38, maxDistance = 6) {
+  findFree(point: Point, radius = .38, maxDistance = 6, accept?: (at: Point) => boolean) {
     const spot = { x: point.x, z: point.z }
     if (this.state.defense) {
       spot.x = clamp(spot.x, -defenseLimit + radius, defenseLimit - radius)
       spot.z = clamp(spot.z, -defenseLimit + radius, defenseLimit - radius)
     }
-    if (!this.blocked(spot, radius)) return spot
+    if (!this.blocked(spot, radius) && (!accept || accept(spot))) return spot
     const start = { ...spot }
     for (let i = 1; i <= Math.ceil(maxDistance * maxDistance * 7); i++) {
       const r = Math.sqrt(i / 7)
       spot.x = start.x + Math.cos(i * 2.399963) * r
       spot.z = start.z + Math.sin(i * 2.399963) * r
-      if (!this.blocked(spot, radius)) return spot
+      if (!this.blocked(spot, radius) && (!accept || accept(spot))) return spot
     }
     return null
   }

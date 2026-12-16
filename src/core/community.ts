@@ -6,7 +6,8 @@ import { grantXp, heal, gainEquipment, gainWeapon, pay, unownedWeapon } from './
 import { listen } from './radio.ts'
 import { frequencies } from '../data/signals.ts'
 import { actor, effect, notice, type Person, type Run, type RunState, type Structure } from './state.ts'
-import { isVehicle, searchable, type Prop } from './world.ts'
+import { clearParking } from './parking.ts'
+import { alignVehicle, isVehicle, searchable, type Prop } from './world.ts'
 
 export function spawnPerson(run: Run, role: Role, point: Point, essential = false) {
   const s = run.state
@@ -246,6 +247,7 @@ function enterVehicle(run: Run, prop: Prop) {
   p.fuel = fuel
   p.x = prop.x
   p.z = prop.z
+  if (s.defense) alignVehicle(p)
   p.reloadEnd = 0
   run.world.revision++
   notice(s, '차량 탑승 · 이동키로 운전, E로 내리기')
@@ -258,9 +260,12 @@ function leaveVehicle(run: Run) {
   if (!p.vehicle) return
   const original = p.vehicle.split(':')[0].split(',').map(Number)
   const van = run.world.cell(original[0], original[1]).props.some(prop => prop.id === p.vehicle && prop.kind === 'van')
-  s.parked.push({ id: p.vehicle, x: p.x, z: p.z, angle: p.angle, van, fuel: p.fuel })
-  const position = run.world.findFree(offset(p, { x: Math.cos(p.angle), z: -Math.sin(p.angle) }, 1.7), .35, 4.5)
-  if (!position) {
+  const car = { id: p.vehicle, x: p.x, z: p.z, angle: p.angle, van, fuel: p.fuel }
+  s.parked.push(car)
+  const sameRoom = run.world.interior(p)
+  const position = run.world.findFree(offset(p, { x: Math.cos(p.angle), z: -Math.sin(p.angle) }, 1.7),
+    .35, 4.5, at => run.world.interior(at) === sameRoom)
+  if (!position || !clearParking(run.world,car)) {
     s.parked.pop()
     notice(s, '내릴 공간을 확보하세요')
     return

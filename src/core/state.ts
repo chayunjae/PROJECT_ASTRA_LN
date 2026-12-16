@@ -133,6 +133,7 @@ export interface Defense {
 export interface RunState extends StartOptions {
   version: 1
   roomLayout: 0 | 1
+  parkingLayout: 0 | 1
   time: number
   rng: number
   nextId: number
@@ -224,7 +225,7 @@ export function freshState(options: StartOptions): RunState {
     light: true, sprint: false, vehicle: null, fuel: 0, angle: 0,
   }
   const state: RunState = {
-    ...options, look: { ...look }, version: 1, roomLayout: 1, time: 0, rng: options.seed >>> 0,
+    ...options, look: { ...look }, version: 1, roomLayout: 1, parkingLayout: 1, time: 0, rng: options.seed >>> 0,
     nextId: 2, status: 'playing', reason: '', player,
     district: defense ? stage.district : 0, weather: defense ? stage.weather : 'rain',
     weatherAt: 67, lightningAt: 6, lastLightning: -10,

@@ -2,6 +2,7 @@ import { jobs } from '../data/survivors.ts'
 import { stages } from '../data/districts.ts'
 import { weaponIds } from '../data/weapons.ts'
 import type { RunState } from '../core/state.ts'
+import { recoverParking } from '../core/parking.ts'
 import { freshState } from '../core/state.ts'
 
 export const slotNames = ['자동 저장 · 무한 생존', '자동 저장 · 거점 방어', '저장 1', '저장 2', '저장 3']
@@ -64,14 +65,18 @@ export function restore(save: Snapshot): RunState {
       !weaponIds.includes(s.player.weapon) || !Array.isArray(s.enemies) || !Array.isArray(s.structures) ||
       (s.mode === 'defense' && !s.defense)) throw new Error('저장 데이터의 형식을 확인할 수 없습니다.')
   const base = freshState({ mode: s.mode, seed: s.seed, stage: s.stage, job: s.job, look: s.look })
-  return {
+  const state: RunState = {
     ...base, ...s,
     // Keep existing rooms traversable for saves made before solid furniture shipped.
     roomLayout: s.roomLayout === 1 ? 1 : 0,
+    // Do not move a parked prop onto an old character or an existing wall.
+    parkingLayout: s.parkingLayout === 1 ? 1 : 0,
     player: {
       ...base.player, ...s.player,
       loaded: { ...base.player.loaded, ...s.player.loaded },
       pack: { ...base.player.pack, ...s.player.pack },
     },
   }
+  recoverParking(state)
+  return state
 }
