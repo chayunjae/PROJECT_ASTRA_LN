@@ -27,7 +27,7 @@ try {
     const { initialPreferences } = await import('/src/platform/preferences.ts')
     const view = await WorldView.create(document.querySelector('canvas'))
     const sim = Simulation.start({ mode: 'infinity', stage: 0, job: 'courier', look: defaultLook, seed: 2909 })
-    await view.prepare(sim)
+    await view.prepare(sim, initialPreferences)
     window.probe = { sim, view, options: initialPreferences }
     const step = async () => {
       await new Promise(requestAnimationFrame)

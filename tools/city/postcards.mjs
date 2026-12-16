@@ -46,7 +46,6 @@ try {
       const market=stage===5
       const sim=Simulation.start({mode:market?'infinity':'defense',stage:market?0:stage,
         job:'soldier',look:defaultLook,seed:market?2909:stages[stage].seed})
-      await view.prepare(sim)
       const s=sim.state
       const [x,z,zoom,hour]=[
         [-9.9,-8.5,1.27,17.5],[-10,-9.9,1.21,17.9],[-12.3,-12.2,1.1,16.9],
@@ -56,6 +55,7 @@ try {
       s.clock=hour
       s.weather=market?'rain':stages[stage].weather
       const settings={...initialPreferences,zoom,shake:false,flash:false}
+      await view.prepare(sim,settings)
       for(let frame=0;frame<12;frame++)view.render(sim,settings,.05)
       return [...view.town.chunks.values()].some(chunk=>market ? chunk.block.building==='market':chunk.block.site===landmarks[stage])
     }

@@ -40,6 +40,7 @@ async function run(name,args,{fatal=false,save='',capture=false}={}){
 await log()
 await run('type-check',[npm,'run','check'],{fatal:true})
 if(!quick) {
+  await run('scene-reference',['tools/scene-probe.mjs'],{fatal:true})
   await run('city-views',['tools/city/postcards.mjs'],{fatal:true})
   await run('city-model',['tools/city/export.mjs'],{capture:true,save:'city.json',fatal:true})
 }
