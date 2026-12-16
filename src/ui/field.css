@@ -101,3 +101,27 @@
  .pick-three{grid-template-columns:1fr}.pick-three button{min-height:auto}.pick-three .opt,.talent-art{display:none}
  .pick-three p{margin-bottom:0}.build-list button{padding:.66rem}
 }
+
+.salvage{display:grid;grid-template-columns:minmax(12rem,1fr) minmax(22rem,1.42fr);gap:1.94rem;align-items:center}
+.salvage-plan{position:relative;aspect-ratio:1;isolation:isolate;border:1px solid var(--edge);
+  background:radial-gradient(circle,#19352f88,#0b1517 72%)}
+.salvage-plan::before,.salvage-plan::after{content:'';position:absolute;inset:6%;border-radius:50%;
+  background:repeating-radial-gradient(circle closest-side,transparent 0 calc(33.33% - 1px),#7ac6af40 calc(33.33% - 1px) 33.33%)}
+.salvage-plan::after{background:linear-gradient(45deg,transparent 49.7%,#bde8d526 50%,transparent 50.3%),
+  linear-gradient(-45deg,transparent 49.7%,#bde8d526 50%,transparent 50.3%);pointer-events:none}
+.salvage-centre,.salvage-plan button{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.salvage-centre{width:.6rem;height:.6rem;transform:translate(-50%,-50%) rotate(45deg);background:var(--mint);box-shadow:0 0 .8rem var(--mint)}
+.salvage-plan button,.salvage-list b{display:grid;place-items:center;color:var(--gold);background:#182020;
+  width:1.6rem;height:1.6rem;z-index:1;border:1px solid #cf954a8f;font:500 .86rem var(--mono)}
+.salvage-plan button[aria-pressed=true],.salvage-list [aria-pressed=true] b{color:#181d1d;background:var(--gold);z-index:2}
+.salvage-area{min-width:0}
+.salvage-list{max-height:13.1rem;overflow:auto;scrollbar-color:#648582 #121f22;scrollbar-width:thin}
+.salvage-list button{display:grid;grid-template-columns:auto 1fr auto 3rem;align-items:center;gap:.66rem;width:100%;
+  padding:.72rem .78rem;margin-bottom:.32rem;border:1px solid var(--edge);font-size:.9rem;text-align:left}
+.salvage-list button:hover,.salvage-list button[aria-pressed=true]{background:#ffa34912;border-color:#eea861af}
+.salvage-list span,.salvage-list small{color:#bac6c1;font-size:.81rem;text-align:right}
+.salvage-list small{color:var(--mint);font-family:var(--mono)}
+.salvage-action,.salvage-action span{display:flex;justify-content:space-between;align-items:center;gap:.46rem}
+.salvage-action{margin-top:.9rem;color:var(--gold);font-size:.9rem;font-weight:680}
+.salvage-action button{min-height:2.55rem;padding:.55rem .88rem;font-size:.88rem}
+@media(max-width:760px){.salvage{grid-template-columns:1fr}.salvage-plan{width:min(100%,14rem);margin:auto}}

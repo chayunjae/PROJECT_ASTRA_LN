@@ -1,3 +1,4 @@
+import { Salvage } from './salvage.tsx'
 import { approaches, entrances } from '../data/fronts.ts'
 import { useState, type MouseEvent } from 'react'
 import { buildCost, offers, price, quest, questWait, recruit, setGuard, trade } from '../core/community.ts'
@@ -107,11 +108,18 @@ export function Inventory({game}:Props){
 }
 
 export function Construction({game}:Props) {
+  const [reclaim,setReclaim]=useState(false)
   const s=game.sim!.state
   const p=s.player
   const facilitiesNow=s.structures.filter(item=>item.hp>0)
-  return <Frame game={game} title="시설 건설" subtitle={'고철　'+p.pack.scrap+'　　 씨앗　'+p.pack.seeds} tag="builder"
-    footer={<><span>좌클릭 배치</span><span>Shift 연속 설치</span><span>우클릭 취소</span><span>E 수리 · 수확</span></>}>
+  return <Frame game={game} title={reclaim?'시설 회수':'시설 건설'} subtitle={'고철　'+p.pack.scrap+'　　 씨앗　'+p.pack.seeds} tag="builder"
+    footer={<>{reclaim ? <span>송신기와 임시 시설은 회수할 수 없습니다.</span> :
+      <><span>좌클릭 배치</span><span>Shift 연속 설치</span><span>우클릭 취소</span><span>E 수리 · 수확</span></>}
+      <button className="minor" disabled={!!p.vehicle} onClick={()=>setReclaim(!reclaim)}>
+        <Icon name={reclaim?'tools':'scrap'} size={16}/>{reclaim?'건설 목록':'시설 회수'}
+      </button>
+    </>}>
+    {reclaim ? <Salvage game={game}/> : <>
     {p.vehicle && <p className="alert">차에서 내린 뒤 시설을 설치할 수 있습니다.</p>}
     <div className="build-list">{facilityIds.map(kind=>{
       const info=facilities[kind], cost=buildCost(s,kind)
@@ -121,7 +129,7 @@ export function Construction({game}:Props) {
         <span><Icon name={icon} size={27}/><strong>{info.name}</strong></span>
         <p>{info.text}</p><b>{needHome?'거처 필요':labelCost(cost)}</b>
       </button>
-    })}</div>
+    })}</div></>}
   </Frame>
 }
 
