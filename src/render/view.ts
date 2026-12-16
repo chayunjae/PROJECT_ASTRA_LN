@@ -82,7 +82,7 @@ export class WorldView {
     ])
     // Include the initial shadow pass, pipeline creation and GPU transfers in
     // loading. Neither simulation time nor enemy attacks advance here.
-    this.renderer.render(this.scene, this.camera)
+    this.present()
     const gl = this.renderer.getContext() as WebGL2RenderingContext
     const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
     if (fence) {
@@ -172,9 +172,14 @@ export class WorldView {
     this.atmosphere.update(run, this.town.lamps, settings, dt, this.elapsed)
   }
 
+  // Present an already prepared frame without updating effects or animation.
+  present() {
+    this.renderer.render(this.scene, this.camera)
+  }
+
   render(run: Run, settings: Preferences, dt: number, plan?: Blueprint) {
     this.arrange(run, settings, dt, plan)
-    this.renderer.render(this.scene, this.camera)
+    this.present()
     this.metrics.calls = this.renderer.info.render.calls
     this.metrics.triangles = this.renderer.info.render.triangles
   }

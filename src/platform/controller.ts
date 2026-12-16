@@ -275,6 +275,27 @@ export class Game {
     return this.ready
   }
 
+  // Some compositors defer work until the first visible swap, even after a
+  // WebGL fence. Fade in the prepared street before accepting input or simulating
+  // enemies. A hidden or suspended tab must never get stuck waiting for a paint.
+  private async reveal(view: WorldView) {
+    const cover = document.querySelector<HTMLElement>('[data-screen="loading"] .splash')
+    if (!cover || document.hidden) return
+    const fade = !matchMedia('(prefers-reduced-motion: reduce)').matches
+    let previous = 0, elapsed = 0
+    while (elapsed < 200 && !this.cancelled && !document.hidden) {
+      const time = await new Promise<number>(resolve => {
+        const frame = requestAnimationFrame(now => { clearTimeout(timer); resolve(now) })
+        const timer = window.setTimeout(() => { cancelAnimationFrame(frame); resolve(0) }, 500)
+      })
+      if (!time || this.cancelled || document.hidden) break
+      if (previous) elapsed += Math.min(34, time - previous)
+      previous = time
+      if (fade) cover.style.opacity = String(Math.max(0, 1 - (elapsed / 200) ** 2))
+      view.present()
+    }
+  }
+
   async begin(saved?: Snapshot) {
     if (this.screen === 'loading' || this.working) return
     const config: StartOptions = { mode: this.mode, job: this.job, stage: this.stage,
@@ -292,6 +313,8 @@ export class Game {
       const view = await this.getView()
       this.view = view
       await view.prepare(sim, this.settings)
+      if (this.cancelled) return
+      await this.reveal(view)
       if (this.cancelled) return
       this.sim = sim
       this.ending = 0
