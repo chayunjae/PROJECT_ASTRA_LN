@@ -212,13 +212,14 @@ async function record(browser,origin,phone){
   const viewport=phone?{width:390,height:844}:{width:1920,height:1080}
   const scale=phone?2:1
   const page=await browser.newPage({viewport,isMobile:phone,hasTouch:phone,deviceScaleFactor:scale,locale:'ko-KR'})
-  page.setDefaultTimeout(7500)
+  page.setDefaultTimeout(15000)
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
   page.on('response',res=>{if(res.status()>=400)errors.push(res.status()+' '+new URL(res.url()).pathname)})
   await page.addInitScript(tapAudio)
   await page.goto(origin+'/')
   await screen(page,'title')
+  await page.bringToFront()
   assert.ok(!await page.evaluate(()=>'afterline' in window || 'playback' in window))
   await page.evaluate(()=>document.fonts.ready.then(()=>null))
   const client=await page.context().newCDPSession(page)
