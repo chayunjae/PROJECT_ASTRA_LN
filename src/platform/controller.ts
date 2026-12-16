@@ -9,6 +9,7 @@ import type { Facility } from '../data/items.ts'
 import { defaultLook, jobIds, type Appearance, type Job } from '../data/survivors.ts'
 import type { WorldView } from '../render/view.ts'
 import { actions, axis } from './controls.ts'
+import { touchLayout } from './device.ts'
 import { persistPreferences, readPreferences, readRecords, updateRecords, type Preferences } from './preferences.ts'
 import { readSlots, restore, saveSlot, type Snapshot } from './saves.ts'
 
@@ -34,6 +35,7 @@ export class Game {
   sim?: Simulation
   screen: Screen = 'title'
   panel: Panel | null = null
+  touch = touchLayout()
   settings = readPreferences()
   records = readRecords()
   files: Snapshot[] = []
@@ -55,6 +57,8 @@ export class Game {
   private keys = new Set<string>()
   private pointer?: { x: number; y: number }
   private pressing = false
+  private aimPointer?: number
+  private stick?: {right:number,down:number,sprint:boolean}
   private last = 0
   private uiDue = 0
   private carry = 0
@@ -76,9 +80,21 @@ export class Game {
     window.addEventListener('focus', this.focus, options)
     window.addEventListener('pageshow', this.focus, options)
     window.addEventListener('pointerdown', () => this.sound.unlock(), { ...options, capture: true })
-    window.addEventListener('pointerup', () => { this.pressing = false }, options)
-    window.addEventListener('pointercancel', () => { this.pressing = false }, options)
-    window.addEventListener('resize', () => this.redraw(), options)
+    // Touch browsers may grant audio activation only at the end of a gesture.
+    window.addEventListener('pointerup', e=>{
+      if (e.pointerType!=='mouse') this.sound.unlock()
+      this.releasePointer(e)
+    },options)
+    window.addEventListener('pointercancel', this.releasePointer, options)
+    window.addEventListener('resize', () => {
+      const next = touchLayout()
+      if (next!==this.touch) {
+        this.touch=next
+        this.resetKeys()
+        this.emit()
+      }
+      this.redraw()
+    }, options)
     window.addEventListener('pagehide', this.blur, options)
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.blur(); else this.focus() }, options)
     document.addEventListener('fullscreenchange', this.emit, options)
@@ -160,6 +176,9 @@ export class Game {
   private resetKeys(keepDirection=false) {
     if (!keepDirection) this.keys.clear()
     this.pressing = false
+    this.aimPointer = undefined
+    this.stick = undefined
+    if (this.touch) this.pointer=undefined
     this.carry = this.last = 0
   }
 
@@ -177,6 +196,7 @@ export class Game {
 
   show(panel: Panel) {
     if (this.panel === panel || this.screen === 'loading') return
+    if (this.touch) this.message = ''
     if (this.panel) this.stack.push(this.panel)
     this.panel = panel
     this.placement = undefined
@@ -190,6 +210,7 @@ export class Game {
     if (this.panel === 'level' && this.sim?.state.pending.length) return
     this.sound.play('cancel')
     if (this.panel) {
+      if (this.touch) this.message = ''
       this.panel = this.stack.pop() ?? null
       this.resetKeys(true)
       this.scene()
@@ -270,7 +291,7 @@ export class Game {
     try {
       const view = await this.getView()
       this.view = view
-      await view.prepare(sim)
+      await view.prepare(sim, this.settings)
       if (this.cancelled) return
       this.sim = sim
       this.ending = 0
@@ -280,7 +301,6 @@ export class Game {
       this.job = s.job
       this.stage = s.stage
       this.saveAt = s.time + 45
-      view.render(sim, this.settings, 1 / 60)
       this.route('play')
       this.scene()
       if (s.pending.length) this.show('level')
@@ -337,9 +357,31 @@ export class Game {
   place(kind: Facility) {
     if (!this.sim || !this.view) return
     this.close()
-    this.pointer = { x: innerWidth * .58, y: innerHeight * .58 }
-    const at = this.view.pick(this.pointer.x,this.pointer.y)
+    this.pointer = this.touch ? undefined : { x: innerWidth * .58, y: innerHeight * .58 }
+    const at = this.pointer ? this.view.pick(this.pointer.x,this.pointer.y)
+      : this.view.pick(innerWidth*.69,innerHeight*.51)
     this.placement = { kind, at, issue: buildError(this.sim,kind,at) }
+    this.emit()
+  }
+
+  steer(input?: {right:number,down:number,sprint:boolean}) {
+    this.stick=this.paused ? undefined : input
+  }
+
+  cycleWeapon() {
+    if (this.paused || !this.sim || this.sim.state.pending.length) return
+    const p=this.sim.state.player
+    if (p.vehicle) return
+    selectWeapon(this.sim,p.weapons[(p.weapons.indexOf(p.weapon)+1)%p.weapons.length])
+    this.emit()
+  }
+
+  finishPlacement(accept:boolean) {
+    const plan=this.placement
+    if (this.paused || !this.sim || !plan) return
+    if (!accept || construct(this.sim,plan.kind,plan.at)) this.placement=undefined
+    this.pointer=undefined
+    this.aimPointer=undefined
     this.emit()
   }
 
@@ -347,16 +389,31 @@ export class Game {
     if (this.pointer && this.view) return this.view.pick(this.pointer.x, this.pointer.y)
   }
   private track = (e: PointerEvent) => {
+    if (this.touch && e.pointerId!==this.aimPointer) return
     this.pointer = { x: e.clientX, y: e.clientY }
+    if (this.touch && this.placement && this.view && this.sim) {
+      this.placement.at=this.view.pick(e.clientX,e.clientY)
+      this.placement.issue=buildError(this.sim,this.placement.kind,this.placement.at)
+    }
+  }
+
+  private releasePointer = (e: PointerEvent) => {
+    if (this.aimPointer!==e.pointerId) return
+    this.pressing=false
+    this.aimPointer=undefined
+    if (this.touch) this.pointer=undefined
   }
 
   private pointerDown = (e: PointerEvent) => {
-    if (this.paused || !this.sim) return
+    if (this.paused || !this.sim || (this.touch && this.aimPointer!==undefined)) return
+    this.aimPointer=e.pointerId
+    if (this.touch && this.canvas.hasPointerCapture(e.pointerId)===false && e.isTrusted)
+      this.canvas.setPointerCapture(e.pointerId)
     this.track(e)
     this.canvas.focus({ preventScroll: true })
     if (this.placement) {
       if (e.button === 2) this.placement = undefined
-      else if (e.button === 0 && construct(this.sim, this.placement.kind, this.aim()!)) {
+      else if (!this.touch && e.button === 0 && construct(this.sim, this.placement.kind, this.aim()!)) {
         if (!e.shiftKey) this.placement = undefined
       }
       this.emit()
@@ -436,9 +493,11 @@ export class Game {
   private readInput(): Controls {
     const right = axis(this.keys, ['KeyD','ArrowRight'], ['KeyA','ArrowLeft'])
     const down = axis(this.keys, ['KeyS','ArrowDown'], ['KeyW','ArrowUp'])
+    const stick=this.stick
+    const move=stick && (stick.right || stick.down) ? screenVector(stick.right,stick.down) : screenVector(right,down)
     return {
-      move: screenVector(right,down), aim: this.aim(), focus: this.pressing,
-      sprint: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'),
+      move, aim: this.aim(), focus: this.pressing,
+      sprint: !!stick?.sprint || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'),
     }
   }
 
@@ -490,9 +549,9 @@ export class Game {
         this.carry -= stepSeconds
         steps++
       }
-      if (this.placement && input.aim) {
-        this.placement.at = input.aim
-        this.placement.issue = buildError(sim, this.placement.kind, input.aim)
+      if (this.placement) {
+        if (input.aim) this.placement.at = input.aim
+        this.placement.issue = buildError(sim, this.placement.kind, this.placement.at)
       }
       if (s.time >= this.saveAt) {
         this.saveAt = s.time + 45

@@ -1,6 +1,7 @@
 import {
   OrthographicCamera, PCFShadowMap, Scene, Vector3, WebGLRenderer,
 } from 'three'
+import { handheld } from '../platform/device.ts'
 import type { Point } from '../core/math.ts'
 import type { Run } from '../core/state.ts'
 import type { Preferences } from '../platform/preferences.ts'
@@ -30,6 +31,7 @@ export class WorldView {
   private outpost!: Outpost
   private feedback!: Feedback
   private cast!: Cast
+  readonly compact: boolean
   private lastSize = ''
   private extent = 27
   private elapsed = 0
@@ -48,7 +50,8 @@ export class WorldView {
     const gl = this.renderer.getContext()
     const info = gl.getExtension('WEBGL_debug_renderer_info')
     this.metrics.renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
-    this.atmosphere = new Atmosphere(this.scene)
+    this.compact = handheld() || this.renderer.capabilities.maxTextureSize < 4032
+    this.atmosphere = new Atmosphere(this.scene,this.compact)
     this.camera.position.copy(offset)
     this.camera.lookAt(0, 0, 0)
   }
@@ -56,7 +59,7 @@ export class WorldView {
   static async create(canvas: HTMLCanvasElement) {
     const view = new WorldView(canvas)
     try {
-      const [kit, cast] = await Promise.all([loadCityKit(), Cast.load(view.scene, elevation)])
+      const [kit, cast] = await Promise.all([loadCityKit(), Cast.load(view.scene, elevation, view.compact)])
       view.town = new Town(view.scene, kit)
       view.cast = cast
       view.outpost = new Outpost(view.scene, kit.atlas)
@@ -68,9 +71,31 @@ export class WorldView {
     }
   }
 
-  async prepare(run: Run) {
+  async prepare(run: Run, settings: Preferences) {
     this.reset()
     await this.cast.customize(run.state.player.look, run.state.player.weapon)
+    this.arrange(run, settings, 0)
+    await Promise.all([
+      this.renderer.compileAsync(this.scene, this.camera),
+      this.town.prepareCutaways(this.renderer, this.camera),
+      this.cast.upload(this.renderer),
+    ])
+    // Include the initial shadow pass, pipeline creation and GPU transfers in
+    // loading. Neither simulation time nor enemy attacks advance here.
+    this.renderer.render(this.scene, this.camera)
+    const gl = this.renderer.getContext() as WebGL2RenderingContext
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+    if (fence) {
+      try {
+        gl.flush()
+        const deadline = performance.now() + 1800
+        while (performance.now() < deadline && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED)
+          await new Promise<void>(resolve => setTimeout(resolve, 5))
+      } finally {
+        gl.deleteSync(fence)
+      }
+    }
+    if (gl.isContextLost()) throw new Error('화면 준비 중 그래픽 연결이 중단됐습니다. 다시 시도하세요.')
   }
 
   reset() {
@@ -115,7 +140,7 @@ export class WorldView {
     return { x: (.5 + temp.x * .5) * this.canvas.clientWidth, y: (.5 - temp.y * .5) * this.canvas.clientHeight }
   }
 
-  render(run: Run, settings: Preferences, dt: number, plan?: Blueprint) {
+  private arrange(run: Run, settings: Preferences, dt: number, plan?: Blueprint) {
     this.fit(settings)
     const s = run.state
     const p = s.player
@@ -142,9 +167,13 @@ export class WorldView {
     this.camera.updateMatrixWorld()
     this.town.update(run, dt, this.extent, plan?.at)
     this.outpost.update(s, this.extent, plan)
-    this.cast.update(s, this.extent, this.endTime)
+    this.cast.update(s, this.extent, this.endTime, this.compact ? this.camera.right+(settings.quality==='low'?3:6) : Infinity)
     this.feedback.update(run, settings, this.town.lamps, dt, plan)
     this.atmosphere.update(run, this.town.lamps, settings, dt, this.elapsed)
+  }
+
+  render(run: Run, settings: Preferences, dt: number, plan?: Blueprint) {
+    this.arrange(run, settings, dt, plan)
     this.renderer.render(this.scene, this.camera)
     this.metrics.calls = this.renderer.info.render.calls
     this.metrics.triangles = this.renderer.info.render.triangles

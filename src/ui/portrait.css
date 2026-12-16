@@ -1,0 +1,179 @@
+/* Mobile surfaces share the PC art and colors. Keep touch targets and the
+   home indicator separate from the scrollable content of each dialog. */
+html,body{overscroll-behavior:none}
+@supports(height:100dvh){#game{height:100dvh}}
+.screen[data-touch=true]{--side:clamp(14px,4.6vw,32px);--top:env(safe-area-inset-top,0px);
+  --bottom:env(safe-area-inset-bottom,0px);--left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-user-select:none;-webkit-touch-callout:none}
+.screen[data-touch=true] button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.screen[data-touch=true] .field-touch button{touch-action:none}
+.screen[data-touch=true] .key-note,.screen[data-touch=true] kbd{display:none}
+.screen[data-touch=true] .veil{padding:calc(var(--top) + 10px) max(10px,var(--right)) calc(var(--bottom) + 10px) max(10px,var(--left))}
+.screen[data-touch=true] .panel{max-width:100%;max-height:100%;--pad:clamp(14px,3.4vw,26px)}
+.screen[data-touch=true] .panel-body,.screen[data-touch=true] .setup{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.screen[data-touch=true] .dismiss{width:42px;height:42px;padding:0;justify-content:center;align-self:center;background:#171e1f73;border:1px solid var(--edge)}
+.screen[data-touch=true] .back,.screen[data-touch=true] .mini{min-height:43px;min-width:43px}
+.screen[data-touch=true] .panel-head{padding:15px 0 12px;align-items:center}
+.screen[data-touch=true] .panel-head .eyebrow{margin-bottom:.32rem}
+.screen[data-touch=true] .panel-body{padding-block:14px}
+.screen[data-touch=true] .panel-foot{padding:11px var(--pad);font-size:12px;gap:8px}
+.screen[data-touch=true] .actions button,.screen[data-touch=true] .panel-foot button,
+.screen[data-touch=true] .weapon-grid button,.screen[data-touch=true] .trades button,.screen[data-touch=true] .talk-actions button,
+.screen[data-touch=true] .gear-list button,.screen[data-touch=true] .switches button,.screen[data-touch=true] .quality button,
+.screen[data-touch=true] .tabs button,.screen[data-touch=true] .frequencies button,.screen[data-touch=true] .map-scale button,
+.screen[data-touch=true] .map-actions button{min-height:43px}
+.screen[data-touch=true] .guide .touch-guide{grid-template-columns:1fr;margin-bottom:0}
+.touch-guide dt{font-size:13px;color:var(--gold);font-weight:700}
+.guide .touch-guide dd{font-size:13px;text-align:left;line-height:1.55}
+.guide .touch-guide>div{display:grid;grid-template-columns:5.75rem 1fr;padding:.8rem 0}
+.screen[data-touch=true] .toast{bottom:calc(max(3%,var(--bottom)) + 12px);padding:.76rem 1rem;text-align:center;width:max-content;max-width:88vw}
+.screen[data-touch=true] .tuning{padding:16px}
+.screen[data-touch=true] .plot{touch-action:manipulation}
+.starter-kit{display:none}
+@media(orientation:portrait) and (min-height:755px){
+  .screen[data-touch=true] .starter-kit{display:grid;gap:clamp(9px,1.2dvh,15px);margin-block:auto;
+    padding-block:clamp(12px,1.9dvh,20px);border-top:1px solid #b8d4cf40;color:#c2cfcc}
+  .starter-kit h4,.starter-kit p{margin:0}
+  .starter-kit h4{font-size:clamp(12px,3.35vw,16px);color:#fca561;letter-spacing:.06em}
+  .starter-kit>div{display:grid;grid-template-columns:minmax(90px,30%) 1fr;align-items:center;gap:6px;
+    line-height:1.45;font-size:clamp(12px,3.28vw,16px);word-break:keep-all}
+  .starter-kit b{display:flex;align-items:center;gap:6px;color:#efece1}
+  .starter-kit svg{color:#8bd9c5}
+}
+@media(orientation:portrait){
+  .screen[data-touch=true] .cover{background:#061015}
+  .screen[data-touch=true] .cover:before{height:70%;
+    background:linear-gradient(0deg,#061015 0%,#061015d6 11%,#06101566 32%,transparent 54%,#07131c3b 100%),
+      url('/art/title/relay.png') 86% 50%/cover no-repeat}
+  .screen[data-touch=true] .cover:after{box-shadow:inset 0 -8vh 9vh #040c1166}
+  .screen[data-touch=true] .title-tools{top:calc(var(--top) + 14px);left:var(--side);right:auto;gap:8px}
+  .screen[data-touch=true] .title-stack{top:auto;bottom:calc(var(--bottom) + clamp(51px,7dvh,80px));left:7.4vw;
+    width:85.2vw;transform:none}
+  .screen[data-touch=true] .brand h1{font-size:min(21.35vw,10.7dvh);letter-spacing:-.014em;line-height:.94}
+  .screen[data-touch=true] .korean{font-size:min(4.5vw,2.25dvh);padding-top:.52em}
+  .screen[data-touch=true] .navigation{margin:clamp(14px,3.4dvh,38px) 0 0 -4px;gap:0}
+  .screen[data-touch=true] .navigation button{width:100%;min-height:clamp(44px,6.05dvh,65px);gap:.68em;
+    padding:.17em .3em .17em .28em;font-size:clamp(18px,min(5.34vw,2.56dvh),28px)}
+  .screen[data-touch=true] .navigation small{display:block;font-size:clamp(11px,3vw,14px);margin-left:auto}
+  .screen[data-touch=true] .cover-foot{left:7.4vw;right:7.4vw;bottom:calc(5px + var(--bottom));height:44px;
+    justify-content:end;border-top:1px solid #949e9936}
+  .screen[data-touch=true] .credits-link{min-height:42px;min-width:56px;border:0;font-size:12px}
+
+  .screen[data-touch=true] .setup{padding:calc(var(--top) + clamp(16px,3dvh,32px)) var(--side) calc(var(--bottom) + 14px);
+    gap:clamp(14px,2.55dvh,28px);max-width:800px}
+  .screen[data-touch=true] .setup>*{flex-shrink:0}
+  .screen[data-touch=true] .setup-head .eyebrow{font-size:12px;letter-spacing:.055em;margin-bottom:5px}
+  .screen[data-touch=true] .setup-head h2{font-size:clamp(24px,7.1vw,36px)}
+  .screen[data-touch=true] .lineup{height:clamp(99px,32vw,246px);flex:0 0 auto;min-height:0;gap:clamp(3px,1vw,7px)}
+  .screen[data-touch=true] .occupation{font-size:clamp(12px,3.35vw,17px);padding:.9em .1em}
+  .screen[data-touch=true] .occupation .symbol,.screen[data-touch=true] .face-index{display:none}
+  .screen[data-touch=true] .stamp{right:4px;top:4px;width:16px;height:16px}
+  .screen[data-touch=true] .stamp .symbol{width:13px}
+  .screen[data-touch=true] .bio{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2rem 4vw;min-height:0;align-content:center}
+  .screen[data-touch=true] .bio header{min-height:2rem;gap:6px}
+  .screen[data-touch=true] .bio article{padding-top:0}
+  .screen[data-touch=true] .bio .power{padding-left:3vw}
+  .screen[data-touch=true] .profile h3{font-size:clamp(19px,5.4vw,26px)}
+  .screen[data-touch=true] .profile header span{font-size:12px}
+  .screen[data-touch=true] .power h4{font-size:clamp(15px,4.67vw,22px)}
+  .screen[data-touch=true] .power header>.symbol{width:20px}
+  .screen[data-touch=true] .loadout{margin:.55rem 0;gap:4px;font-size:.87rem}
+  .screen[data-touch=true] .power p{margin:.55rem 0}
+  .screen[data-touch=true] .bio p{line-height:1.52;color:#c1ccc8;font-size:clamp(12px,3.35vw,16px)}
+  .screen[data-touch=true] .power small{gap:4px;font-size:12px}
+  .screen[data-touch=true] .look{grid-column:1/-1;max-width:none;gap:clamp(8px,2.8vw,24px)}
+  .screen[data-touch=true] .sample{width:31%;min-width:0;max-width:none;overflow:hidden}
+  .screen[data-touch=true] .sample canvas{width:100%;height:auto}
+  .screen[data-touch=true] .picker{grid-template-columns:minmax(32px,1fr) 40px minmax(58px,1.6fr) 40px;gap:0;
+    height:clamp(42px,5.7dvh,60px);font-size:clamp(12px,3.68vw,16px)}
+  .screen[data-touch=true] .picker button{width:100%;height:100%;padding:0}
+  .screen[data-touch=true] .picker button:active{background:#ff954926}
+  .screen[data-touch=true] .setup-foot{margin-top:auto;flex-direction:column;align-items:stretch;gap:12px}
+  .screen[data-touch=true] .setup-foot .primary{width:100%;padding-inline:1.45rem;min-height:clamp(48px,6.5dvh,65px);font-size:1.09rem}
+  .screen[data-touch=true] .setup-foot p{font-size:12px;text-align:center;line-height:1.4}
+  .screen[data-touch=true] .mission-main{display:flex;flex-direction:column-reverse;min-height:auto;max-height:none;gap:12px;flex:1 0 auto;margin:0}
+  .screen[data-touch=true] .missions{height:auto;grid-template-rows:repeat(5,clamp(44px,6.6dvh,74px))}
+  .screen[data-touch=true] .missions button{gap:10px}
+  .screen[data-touch=true] .missions button>span{flex-direction:row;gap:.79rem;align-items:center}
+  .screen[data-touch=true] .missions button>b{font-size:1.65rem}
+  .screen[data-touch=true] .missions strong{font-size:1.05rem}
+  .screen[data-touch=true] .briefing{flex:1 0 clamp(168px,26.2dvh,355px)}
+  .screen[data-touch=true] .briefing-body{padding:14px 4vw}
+  .screen[data-touch=true] .briefing-body h3{font-size:1.65rem;margin:5px 0}
+  .screen[data-touch=true] .briefing .eyebrow{font-size:.79rem;margin:0}
+  .screen[data-touch=true] .briefing p{font-size:.9rem;line-height:1.4}
+  .screen[data-touch=true] .briefing:after{background:linear-gradient(0deg,#061117e8,#061117ab 46%,#06111713 95%)}
+  .screen[data-touch=true] .intel{justify-content:space-between;gap:6px;margin:10px 0 0;padding-top:8px}
+  .screen[data-touch=true] .intel span{font-size:.78rem}
+  .screen[data-touch=true] .intel b{font-size:.95rem;gap:3px}
+  .screen[data-touch=true] .danger-level{height:1.3rem}
+  .screen[data-touch=true] .danger-level i{width:4px;height:.88rem}
+  .screen[data-touch=true] .final-state article{padding:0 var(--side);width:min(100%,440px)}
+  .screen[data-touch=true] .final-state h2{font-size:clamp(35px,11vw,54px)}
+  .screen[data-touch=true] .final-state .intel{margin:1.4rem 0 2rem}
+}
+@media(max-width:560px){
+  .builder .panel-foot span,.settings .panel-foot span{flex:1}
+  .screen[data-touch=true] .quality button{font-size:13px;padding:.44rem .79rem}
+  .screen[data-touch=true] .slot{padding:.53rem .74rem;width:100%;min-width:0}
+  .screen[data-touch=true] .slot-details{flex:1;min-width:0}
+  .screen[data-touch=true] .slot-details strong{font-size:.97rem}
+  .screen[data-touch=true] .slot-time{white-space:nowrap}
+  .screen[data-touch=true] .sliders input[type=range]{width:100%;min-width:0;min-height:31px;touch-action:pan-y}
+  .screen[data-touch=true] .sliders{gap:7px;padding:10px 0;margin:11px 0}
+  .screen[data-touch=true] .sliders label{grid-template-columns:5rem minmax(0,1fr) 3.2rem;gap:10px}
+  .screen[data-touch=true] .switches{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+  .screen[data-touch=true] .switches button{font-size:12px;gap:4px}
+  .screen[data-touch=true] .switches i{flex:none}
+  .screen[data-touch=true] .tabs{justify-content:space-between;gap:3px;margin-bottom:1rem}
+  .screen[data-touch=true] .tabs button{flex:1;min-width:0;padding-inline:0}
+  .screen[data-touch=true] .supply{padding:.65rem .8rem}
+  .screen[data-touch=true] .metric>span:first-child{font-size:11px}
+  .screen[data-touch=true] .metric b{font-size:10px}
+  .screen[data-touch=true] .recipe-list button{padding:1rem;gap:.9rem}
+  .screen[data-touch=true] .inventory .panel-foot{gap:4px;font-size:11px}
+  .screen[data-touch=true] .inventory .panel-foot span{gap:4px}
+  .screen[data-touch=true] .build-list button>span{gap:.5rem;font-size:13px}
+  .screen[data-touch=true] .build-list button>span .symbol{width:22px}
+  .screen[data-touch=true] .build-list p{font-size:12px}
+  .screen[data-touch=true] .salvage{gap:1.2rem}
+  .screen[data-touch=true] .salvage-list button{font-size:12px;padding:.6rem .35rem;gap:.3rem;grid-template-columns:auto 1fr auto 2.6rem}
+  .screen[data-touch=true] .salvage-list span,.screen[data-touch=true] .salvage-list small{font-size:11px}
+  .screen[data-touch=true] .talk-intro{gap:1rem}.talk-intro .npc-strip{width:88px;background-position:-27px -6px}
+  .screen[data-touch=true] .talk-actions button{justify-content:center;flex:auto}
+  .screen[data-touch=true] .map-layout{gap:1rem}.screen[data-touch=true] .map-image{display:block;max-height:none}
+  .screen[data-touch=true] .map-scale{position:static;display:flex;gap:4px}.map-scale button{flex:1}
+  .screen[data-touch=true] .map-actions button{flex:auto;justify-content:center}
+  .screen[data-touch=true] .legend{gap:.5rem .86rem}
+  .screen[data-touch=true] .radio-log .panel-foot .primary{width:100%;justify-content:center}
+  .screen[data-touch=true] .radio-site{min-height:8.2rem}
+  .screen[data-touch=true] .recording{margin-bottom:0}.screen[data-touch=true] .tape{padding-top:5px}
+  .screen[data-touch=true] .tape p{font-size:14px;line-height:1.62}
+  .screen[data-touch=true] .waveform{height:3.2rem;min-height:0}
+  .screen[data-touch=true] .pick-three button{padding:1.03rem 1.15rem}
+  .screen[data-touch=true] .pick-three p{margin:.3rem 0 0}
+  .screen[data-touch=true] .pick-three button:hover{transform:none}
+}
+@media(max-width:350px){
+  .screen[data-touch=true] .setup{gap:13px;--side:12px}
+  .screen[data-touch=true] .look{gap:6px}.screen[data-touch=true] .sample{width:28%}
+  .screen[data-touch=true] .picker{grid-template-columns:minmax(30px,1fr) 37px minmax(54px,1.45fr) 37px;font-size:12px}
+  .screen[data-touch=true] .quality button{padding-inline:.55rem}
+  .screen[data-touch=true] .missions button>span{gap:6px}
+  .screen[data-touch=true] .missions .cleared .symbol{display:none}
+  .screen[data-touch=true] .bio article .loadout{gap:2px;font-size:11px}
+  .screen[data-touch=true] .panel-foot span{font-size:11px}
+  .screen[data-touch=true] .panel-foot .minor{padding:.4rem .65rem}
+  .screen[data-touch=true] .talk-intro .npc-strip{width:78px;background-position:-31px -6px}
+}
+@media(max-height:560px) and (orientation:landscape){
+  .screen[data-touch=true] .title-stack{top:49%;left:max(6.2vw,var(--left))}
+  .screen[data-touch=true] .brand h1{font-size:13dvh}
+  .screen[data-touch=true] .korean{font-size:3.1dvh}
+  .screen[data-touch=true] .navigation{margin-top:4dvh;gap:0}
+  .screen[data-touch=true] .navigation button{min-height:11dvh;font-size:4.5dvh}
+  .screen[data-touch=true] .cover-foot{left:auto;right:max(3vw,var(--right))}
+  .screen[data-touch=true] .final-state{overflow:auto;padding-block:18px}
+  .screen[data-touch=true] .panel-head{padding-block:8px}
+  .screen[data-touch=true] .setup{padding-inline:max(var(--gutter),var(--left)) max(var(--gutter),var(--right))}
+}

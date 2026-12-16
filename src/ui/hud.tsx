@@ -12,6 +12,7 @@ import { districts, placeNames, stages } from '../data/districts.ts'
 import { enemies, isBoss } from '../data/infected.ts'
 import { Icon, Key, Meter, skills, type Props, type SymbolName } from './components.tsx'
 import { events } from './field.tsx'
+import { TouchHUD } from './touch.tsx'
 
 function Pins({game}:Props) {
   const run=game.sim!, s=run.state, p=s.player
@@ -71,7 +72,7 @@ function Pins({game}:Props) {
       <div className="pin" style={locate(e,isBoss(e.kind)?3.16:e.kind==='crawler' ? .88:2.12,36,e.windupEnd>s.time?29:6,e.windupEnd>s.time)} key={e.id}>
         <div className="pin-flag hostile">{e.windupEnd>s.time && <strong>!</strong>}<Meter value={e.hp} max={e.maxHp} tone="red"/></div>
       </div>)}
-    {plan?<div className={'plan-note'+(plan.issue?' invalid':'')}>
+    {game.touch?null:plan?<div className={'plan-note'+(plan.issue?' invalid':'')}>
       <b>{facilities[plan.kind].name}　·　{labelCost(buildCost(s,plan.kind))}</b>
       <span>{plan.issue || '좌클릭 설치'}　/　우클릭 취소</span>
     </div>:action && <div className="context-action"><Key>E</Key>{action.label}</div>}
@@ -89,7 +90,11 @@ function Compass({game}:Props) {
   const aim=game.view!.project(at,.4)
   const x=aim.x-innerWidth*.5, y=aim.y-innerHeight*.5
   const angle=Math.atan2(y,x)
-  const scale=Math.min((innerWidth*.45-74)/Math.abs(x),(innerHeight*.39-64)/Math.abs(y),1)
+  // Keep the route label above the thumb controls in portrait, even with a large pad.
+  const bottomSpace=innerHeight<676 ? 224 : clamp(Math.min(innerWidth*.32,innerHeight*.16),108,146)+156
+  const scale=game.touch
+    ? Math.min(Math.max(55,innerWidth*.5-82)/Math.abs(x),Math.max(58,innerHeight*.5-(y>0?bottomSpace:176))/Math.abs(y),1)
+    : Math.min((innerWidth*.45-74)/Math.abs(x),(innerHeight*.39-64)/Math.abs(y),1)
   const label=pin?pin.label:event && at===event.at?events[event.kind]:boss?enemies[boss.kind].name:'송신기'
   return <div className="compass" style={{left:innerWidth*.5+x*scale,top:innerHeight*.5+y*scale}}>
     <i style={{transform:'rotate('+angle+'rad)'}}><Icon name="arrow" size={19}/></i>{label} {Math.ceil(dist(at,p))}m
@@ -180,6 +185,13 @@ export function Hud({game}:Props){
   const room=run.world.interior(p)
   const weather:SymbolName=s.weather==='clear'?(s.clock>19 || s.clock<6?'moon':'sun'):s.weather==='storm'?'bolt':s.weather
   const danger=clamp(1-(s.time-p.hitAt)*2.8)*.63+clamp(1-p.hp/p.maxHp*3)*.4
+  if (game.touch) return <div className={'hud field-touch'+(s.defense?' defending':'')}>
+    <div className="impact" style={{opacity:danger}}/>
+    <Pins game={game}/><Compass game={game}/>
+    {!game.panel && <TouchHUD game={game} weather={weather} district={
+      room?.building ? placeNames[room.building] : s.defense ? stages[s.stage].name : districts[s.district].name
+    } latest={game.message || messages.at(-1)?.text}/>}
+  </div>
   return <div className="hud">
     <div className="impact" style={{opacity:danger}}/>
     <Pins game={game}/><Compass game={game}/>

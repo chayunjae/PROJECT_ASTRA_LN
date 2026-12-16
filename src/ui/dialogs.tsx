@@ -70,9 +70,9 @@ export function Settings({game}:Props) {
   const prefs=game.settings
   return <Frame game={game} title="환경 설정" subtitle="화면 · 음향" tag="settings"
     footer={<><span>변경한 설정은 즉시 적용됩니다.</span>
-      <button className="minor" onClick={()=>void game.fullscreen()}>
+      {document.fullscreenEnabled && <button className="minor" onClick={()=>void game.fullscreen()}>
         <Icon name={document.fullscreenElement?'window':'full'} size={17}/>{document.fullscreenElement?'창 모드':'전체 화면'}
-      </button></>}>
+      </button>}</>}>
     <div className="quality"><span>그래픽 품질</span><div>{(['low','medium','high'] as const).map((q,i)=>
       <button key={q} aria-pressed={prefs.quality===q} onClick={()=>game.preference('quality',q)}>{['낮음','보통','높음'][i]}</button>)}</div>
     </div>
@@ -91,7 +91,23 @@ export function Settings({game}:Props) {
   </Frame>
 }
 
+const touchGuide=[
+  ['왼쪽 패드','밀어서 이동하고 끝까지 밀면 달립니다. 운전도 같은 방식입니다.'],
+  ['오른쪽 버튼','이동하며 회피하거나 직업 기술을 쓸 수 있습니다. 위쪽은 치료와 투척입니다.'],
+  ['직접 조준','적이나 파괴할 물체를 길게 누르세요. 손을 떼면 다시 자동으로 조준합니다.'],
+  ['상호작용','사람이나 물건에 다가가면 대화, 수색, 승하차 버튼이 나타납니다.'],
+  ['장비','아래쪽 무기 이름을 눌러 교체하고 탄약 아이콘으로 재장전합니다.'],
+  ['조명과 무전','손전등과 횃불은 아래쪽에 있습니다. 무전탑을 눌러 추적할 신호를 고르세요.'],
+  ['시설 건설','공구를 눌러 시설을 고르고 지면을 짚어 위치를 정한 다음 설치를 누르세요.'],
+  ['거점 방어','지도에서 진입로를 확인하고 준비가 끝나면 공세 시작을 누르세요.'],
+  ['저장','오른쪽 위 일시정지에서 저장할 수 있습니다. 같은 기기와 브라우저 주소에서 이어집니다.'],
+]
+
 export function Instructions({game}:Props) {
+  if(game.touch) return <Frame game={game} title="터치 조작법" subtitle="현장 수첩" tag="guide">
+    <p>적이 가까워지면 자동으로 공격합니다. 초록빛 조각을 모아 새 능력을 선택하세요.</p>
+    <dl className="touch-guide">{touchGuide.map(([key,detail])=><div key={key}><dt>{key}</dt><dd>{detail}</dd></div>)}</dl>
+  </Frame>
   return <Frame game={game} title="조작법" subtitle="현장 수첩" tag="guide">
     <p>적이 사거리 안에 들어오면 자동으로 공격합니다. 바닥의 초록빛 조각을 모아 능력을 선택하세요.</p>
     <dl>{controls.map(([key,label])=><div key={key}><dt><Key>{key}</Key></dt><dd>{label}</dd></div>)}</dl>

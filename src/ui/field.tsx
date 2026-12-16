@@ -1,3 +1,4 @@
+import { touchMessage } from '../platform/device.ts'
 import { Salvage } from './salvage.tsx'
 import { approaches, entrances } from '../data/fronts.ts'
 import { useState, type MouseEvent } from 'react'
@@ -73,7 +74,7 @@ export function Inventory({game}:Props){
             {usable && <small>사용</small>}
           </button>
         })}</div>
-        <p className="detail">밝은 항목을 눌러 사용하세요. C로 횃불을 놓으면 70초 동안 주변이 밝아집니다.</p>
+        <p className="detail">밝은 항목을 눌러 사용하세요. {game.touch?'횃불은 70초 동안 주변을 밝힙니다.':'C로 횃불을 놓으면 70초 동안 주변이 밝아집니다.'}</p>
       </div>
     </div>}
     {tab===1 && <div className="equipment">
@@ -114,7 +115,7 @@ export function Construction({game}:Props) {
   const facilitiesNow=s.structures.filter(item=>item.hp>0)
   return <Frame game={game} title={reclaim?'시설 회수':'시설 건설'} subtitle={'고철　'+p.pack.scrap+'　　 씨앗　'+p.pack.seeds} tag="builder"
     footer={<>{reclaim ? <span>송신기와 임시 시설은 회수할 수 없습니다.</span> :
-      <><span>좌클릭 배치</span><span>Shift 연속 설치</span><span>우클릭 취소</span><span>E 수리 · 수확</span></>}
+      game.touch ? <span>시설을 고른 뒤 지면을 눌러 설치하세요.</span> : <><span>좌클릭 배치</span><span>Shift 연속 설치</span><span>우클릭 취소</span><span>E 수리 · 수확</span></>}
       <button className="minor" disabled={!!p.vehicle} onClick={()=>setReclaim(!reclaim)}>
         <Icon name={reclaim?'tools':'scrap'} size={16}/>{reclaim?'건설 목록':'시설 회수'}
       </button>
@@ -142,7 +143,7 @@ export function Conversation({game}:Props) {
   const remaining=Math.max(0,s.quest.target-s.kills)
   return <Frame game={game} title={person.name} subtitle={role.name+'　 /　 '+(person.recruited?'동행 중':'생존자')} tag="conversation">
     <div className="talk-intro">
-      <div className="npc-strip" style={{backgroundImage:'url("./art/actors/'+person.role+'.png")'}}/>
+      <div className="npc-strip" style={{backgroundImage:'url("./art/actors/'+(game.view?.compact?'mobile/':'')+person.role+'.png")',backgroundSize:'2304px 2160px'}}/>
       <div><h4>{role.work}</h4>
         <p>{person.role==='medic' && s.defense ? s.defense.resetUsed?'이번 지역의 긴급 구조를 이미 사용했습니다.':
           '지금 합류하면 남은 부활 기회가 3회로 회복됩니다. 지역마다 처음 한 번만 가능합니다.':
@@ -255,7 +256,7 @@ export function DistrictMap({game}:Props) {
             {home && <button onClick={()=>game.mark(home,'거처')}>거처 표시</button>}
             {s.waypoint && <button onClick={()=>game.mark(null)}>표시 해제</button>}
           </div>
-          <p className="map-tip">{s.waypoint?s.waypoint.label+'　'+Math.ceil(dist(s.waypoint,p))+'m':'지도 위를 클릭해 목적지를 표시하세요.'}</p>
+          <p className="map-tip">{s.waypoint?s.waypoint.label+'　'+Math.ceil(dist(s.waypoint,p))+'m':game.touch?'지도를 터치해 목적지를 표시하세요.':'지도 위를 클릭해 목적지를 표시하세요.'}</p>
         </>}
         <h4>{s.defense?'방어 목표':'현재 의뢰'}</h4><p>{label}</p>
         {lanes.length>0 && <>
@@ -265,7 +266,7 @@ export function DistrictMap({game}:Props) {
         {s.event && <p className="highlight">{events[s.event.kind]} · {Math.ceil(s.event.end-s.time)}초</p>}
         {!s.defense && <><h4>거리별 지역</h4>{districts.map(d=><p key={d.id}>{d.name}　{d.radius}m 이상</p>)}</>}
         <h4>최근 무전</h4>
-        {s.log.slice(-3).reverse().map((entry,i)=><p className="transmission" key={i}>{entry.text}</p>)}
+        {s.log.slice(-3).reverse().map((entry,i)=><p className="transmission" key={i}>{game.touch?touchMessage(entry.text):entry.text}</p>)}
       </article>
     </div>
   </Frame>

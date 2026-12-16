@@ -9,6 +9,8 @@ import './ui/panels.css'
 import './ui/field.css'
 import './ui/hud.css'
 import './ui/radio.css'
+import './ui/portrait.css'
+import './ui/touch.css'
 import { Radio } from './ui/radio.tsx'
 import { Game } from './platform/controller.ts'
 import { Title, ChooseSurvivor, Stages } from './ui/menus.tsx'
@@ -28,7 +30,7 @@ function App() {
   useSyncExternalStore(game.subscribe,game.snapshot)
   const screen = game.screen
   const Panel = game.panel && panels[game.panel]
-  return <div className={'screen '+screen} data-screen={screen} data-panel={game.panel ?? 'none'}>
+  return <div className={'screen '+screen} data-touch={game.touch} data-screen={screen} data-panel={game.panel ?? 'none'}>
     <div className="screen-body" inert={!!Panel}>
       {screen==='title' && <Title game={game}/>}
       {screen==='select' && <ChooseSurvivor game={game}/>}
@@ -39,7 +41,7 @@ function App() {
       {screen==='error' && <ErrorView game={game}/>}
     </div>
     {Panel && <Panel key={game.panel} game={game}/>}
-    {game.message && <div role="status" className="toast">{game.message}</div>}
+    {game.message && (!game.touch || Panel || screen!=='play') && <div role="status" className="toast">{game.message}</div>}
   </div>
 }
 root.render(<App/>)

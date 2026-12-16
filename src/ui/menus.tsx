@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatTime } from '../core/math.ts'
-import { jobs, jobIds, appearances, type Appearance, type Job } from '../data/survivors.ts'
+import { jobs, jobIds, appearances, armors, charms, type Appearance, type Job } from '../data/survivors.ts'
 import { districts, stages } from '../data/districts.ts'
 import { weatherNames } from '../core/director.ts'
 import { weapons } from '../data/weapons.ts'
@@ -95,9 +95,9 @@ export function Title({game}:Props) {
       <button className="mini" aria-label={game.settings.muted?'소리 켜기':'음소거'} onClick={()=>game.preference('muted',!game.settings.muted)}>
         <Icon name={game.settings.muted?'mute':'sound'}/>
       </button>
-      <button className="mini" aria-label={document.fullscreenElement?'전체 화면 해제':'전체 화면'} onClick={()=>void game.fullscreen()}>
+      {document.fullscreenEnabled && <button className="mini" aria-label={document.fullscreenElement?'전체 화면 해제':'전체 화면'} onClick={()=>void game.fullscreen()}>
         <Icon name={document.fullscreenElement?'window':'full'}/>
-      </button>
+      </button>}
     </div>
     <div className="title-stack">
       <Wordmark/>
@@ -205,6 +205,11 @@ export function ChooseSurvivor({game}:Props) {
       </article>
       <AppearancePicker game={game}/>
     </div>
+    {game.touch && <section className="starter-kit" aria-label="시작 장비">
+      <h4>시작 장비</h4>
+      <div><b><Icon name="shield" size={18}/>{armors[detail.armor].name}</b><p>{armors[detail.armor].info}</p></div>
+      <div><b><Icon name="bag" size={18}/>{charms[detail.charm].name}</b><p>{charms[detail.charm].info}</p></div>
+    </section>}
     <footer className="setup-foot">
       <div className="key-note"><Key>←</Key><Key>→</Key> 직업 선택</div>
       <button className="primary" onClick={()=>void game.begin()}>{game.mode==='defense'?'방어 시작':'생존 시작'}<Icon name="arrow"/></button>
@@ -237,8 +242,8 @@ export function Stages({game}:Props) {
       <h2>방어 지역 선택</h2></div><Back game={game}/></header>
     <div className="mission-main">
       <nav className="missions">
-        {stages.map((m,i)=><button key={m.goal} onClick={()=>game.selectStage(i)}
-          onFocus={()=>setChoice(i)} onPointerMove={()=>setChoice(i)} className={choice===i?'selected':''}>
+        {stages.map((m,i)=><button key={m.goal} onClick={()=>game.touch?setChoice(i):game.selectStage(i)}
+          aria-pressed={choice===i} onFocus={()=>setChoice(i)} onPointerMove={()=>setChoice(i)} className={choice===i?'selected':''}>
           <b>0{i+1}</b><span><small>{districts[m.district].name}</small><strong>{m.name}</strong></span>
           {game.records.stages.includes(i) && <span className="cleared"><Icon name="tick"/>완료</span>}
           <Icon name="next" size={19}/>
