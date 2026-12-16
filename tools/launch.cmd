@@ -8,6 +8,10 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+if /i "%~1"=="--verify" goto verify
 node.exe tools\serve.mjs --open
 if errorlevel 1 pause
-endlocal
+exit /b %errorlevel%
+:verify
+node.exe tools\serve.mjs --verify
+exit /b %errorlevel%
