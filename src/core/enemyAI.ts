@@ -3,7 +3,7 @@ import { hitEnemy, injure } from './combat.ts'
 import { clamp, dist2, facing, nearest, offset, random, sq, toward, type Point } from './math.ts'
 import type { Navigation } from './navigation.ts'
 import { hazard } from './progression.ts'
-import { actor, effect, notice, type Actor, type Enemy, type Hazard, type Run, type RunState, type Structure } from './state.ts'
+import { actor, effect, notice, type Actor, type Enemy, type Hazard, type Person, type Run, type RunState, type Structure } from './state.ts'
 
 type Target = Actor | Structure | Hazard
 
@@ -28,7 +28,7 @@ export function spawnEnemy(run: Run, kind: EnemyKind, at: Point) {
   return mob
 }
 
-function targetFor(s: RunState, e: Enemy): Target {
+function targetFor(s: RunState, e: Enemy, crew: Person[]): Target {
   const p = s.player
   const lure = s.hazards.find(h => h.kind === 'decoy' && dist2(e, h) < 49)
   if (lure) return lure
@@ -38,10 +38,10 @@ function targetFor(s: RunState, e: Enemy): Target {
     if (support) return support
   }
   if (defense) {
-    const medic = nearest(e, s.people, 35, n => n.hp > 0 && (n.recruited || n.essential) && n.role === 'medic')
+    const medic = nearest(e, crew, 35, n => n.hp > 0 && n.role === 'medic')
     if (medic) return medic
   }
-  const partner = nearest(e, s.people, 2.35, n => n.hp > 0 && n.recruited)
+  const partner = nearest(e, crew, 2.35, n => n.hp > 0 && n.recruited)
   if (partner && dist2(partner, e) < dist2(p, e)) return partner
   if (defense) {
     const relay = s.structures.find(o => o.kind === 'relay')
@@ -140,7 +140,7 @@ function strike(run: Run, e: Enemy, target: Target) {
   }
 }
 
-function updateMob(run: Run, e: Enemy, nav: Navigation, dt: number) {
+function updateMob(run: Run, e: Enemy, nav: Navigation, dt: number, crew: Person[]) {
   const s = run.state
   const spec = enemies[e.kind]
   const p = s.player
@@ -150,7 +150,7 @@ function updateMob(run: Run, e: Enemy, nav: Navigation, dt: number) {
     hitEnemy(run, e, 75, 1.7)
     if (e.hp <= 0) return
   }
-  let target: Target = targetFor(s, e)
+  let target: Target = targetFor(s, e, crew)
   const object = nearest(e, s.structures, 1.72 + spec.radius, o => o.hp > 0 && o.kind !== 'trap' && o.kind !== 'farm')
   if (object && dist2(e, object) <= sq(object.radius + spec.radius + .52)) target = object
   const distance = Math.sqrt(dist2(e, target))
@@ -210,7 +210,10 @@ export function advanceEnemies(run: Run, nav: Navigation, dt: number) {
   const s = run.state
   nav.update(s)
   const count = s.enemies.length
-  for (let i = 0; i < count; i++) updateMob(run, s.enemies[i], nav, dt)
+  // Reuse one small roster per tick. Cities retain every resident encountered during travel.
+  // Recheck health in targetFor because an earlier enemy may just have killed a companion.
+  const crew = s.people.filter(n => n.hp > 0 && (n.recruited || n.essential))
+  for (let i = 0; i < count; i++) updateMob(run, s.enemies[i], nav, dt, crew)
   let size = 0
   for (const mob of s.enemies) {
     if (mob.hp <= 0) continue
