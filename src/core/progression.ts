@@ -1,7 +1,7 @@
 import { armors, charms, jobs, fieldChoices, repeatable, talents, type Armor, type Charm, type Talent } from '../data/survivors.ts'
 import { consumables, recipes, resourceIds, resources, type Cost, type Pack, type Resource } from '../data/items.ts'
 import { thrown, ammoCost, weaponIds, weapons, type WeaponId } from '../data/weapons.ts'
-import { clamp, dist, dist2, offset, pick, random, type Point } from './math.ts'
+import { clamp, direction, dist, dist2, offset, pick, random, type Point } from './math.ts'
 import { effect, notice, type Player, type Run, type RunState, type Drop, type Hazard } from './state.ts'
 
 export function pay(pack: Pack, cost: Cost) {
@@ -42,6 +42,22 @@ export function heal(p: Player, hp: number) {
   p.hp = clamp(p.hp + hp, 0, p.maxHp)
 }
 
+// Put the burning end beside the silhouette. Prefer a clear space on the
+// same floor, away from solid furnishings and companions.
+function torchSite({state:s,world}:Run) {
+  const p=s.player
+  const room=world.interior(p)
+  for (const radius of [1.32,.98]) {
+    for (const side of [2,6,1,7,3,5]) {
+      const at=offset(p,direction(side),radius)
+      if (world.interior(at)!==room || world.blocked(at,.26) || !world.clear(p,at,.22)) continue
+      if (s.people.some(n=>n.hp>0 && dist2(at,n)<.52) || s.structures.some(o=>
+        o.hp>0 && dist2(at,o)<(o.radius+.14)**2)) continue
+      return at
+    }
+  }
+}
+
 export function useItem(run: Run, id: Resource, target?: Point) {
   const s = run.state
   const p = s.player
@@ -78,8 +94,13 @@ export function useItem(run: Run, id: Resource, target?: Point) {
         notice(s, p.vehicle ? '차에서 내린 뒤 사용할 수 있습니다' : '이미 횃불이 켜져 있습니다')
         return false
       }
-      s.torch = { x:p.x, z:p.z, expires:s.time+70 }
-      effect(run, p, 'spark', { cue: 'interact', color:0xff853f })
+      const spot = torchSite(run)
+      if (!spot) {
+        notice(s, '옆에 횃불을 놓을 자리가 없습니다')
+        return false
+      }
+      s.torch = { ...spot, expires:s.time+70 }
+      effect(run, spot, 'spark', { cue: 'interact', color:0xff853f })
       break
     }
     case 'grenade': {

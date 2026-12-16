@@ -66,7 +66,9 @@ test('a single placeable torch restores nearby night sight, expires and can be c
   s.event={kind:'blackout',at:{x:0,z:0},end:435}
   const base=sight(s,false)
   sim.act('torch')
-  assert.deepEqual(s.torch,{x:0,z:0,expires:70})
+  assert.equal(s.torch.expires,70)
+  assert.ok((s.torch.x-s.torch.z)*Math.SQRT1_2>1.25)
+  assert.equal(sim.world.blocked(s.torch,.26),false)
   assert.equal(p.pack.torch,0)
   assert.ok(sight(s,false)>base+5)
   p.x=10
@@ -80,6 +82,37 @@ test('a single placeable torch restores nearby night sight, expires and can be c
   updateSurvival(s,1/60)
   assert.equal(s.torch, null)
   assert.ok(useItem(sim,'torch'))
-  assert.equal(s.torch.x,10)
+  assert.ok(Math.hypot(s.torch.x-10,s.torch.z)>.95)
+  assert.equal(sim.world.blocked(s.torch,.26),false)
   assert.equal(s.torch.expires,140)
+})
+
+test('a torch stays on the same side of each wall and a crowded floor does not consume the item',()=>{
+  const sim=fresh(),s=sim.state,p=s.player
+  for(const x of [-17.3,-9,-7,-6.8,-5.4,-4,0,3,5.7,6.9,8,11]){
+    for(const z of [-10,-8,-6.65,-5.2,-2,0,3,5,7,11.6]){
+      p.x=x
+      p.z=z
+      if(sim.world.blocked(p,.33))continue
+      p.pack.torch=1
+      s.torch=null
+      if(!useItem(sim,'torch')){
+        assert.equal(p.pack.torch,1)
+        continue
+      }
+      assert.equal(sim.world.interior(s.torch),sim.world.interior(p))
+      assert.ok(sim.world.clear(p,s.torch,.22))
+      assert.ok(!sim.world.blocked(s.torch,.26))
+      assert.ok(Math.abs((s.torch.x-p.x)-(s.torch.z-p.z))*Math.SQRT1_2>.68)
+    }
+  }
+  p.x=p.z=0
+  p.pack.torch=1
+  s.torch=null
+  for(let i=0;i<8;i++){
+    const angle=i*Math.PI/4
+    s.structures.push({x:1.48*Math.cos(angle),z:1.48*Math.sin(angle),kind:'wall',hp:210,radius:.72})
+  }
+  assert.equal(useItem(sim,'torch'),false)
+  assert.equal(p.pack.torch,1)
 })

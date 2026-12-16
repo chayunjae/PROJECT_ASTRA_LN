@@ -504,7 +504,13 @@ export class Feedback {
       }
     }
     if (s.torch && dist2(s.torch,p)<900) {
-      const {x,z,expires}=s.torch, strength=clamp(expires-s.time)
+      const {x,z,expires}=s.torch
+      const across=Math.abs((x-p.x)-(z-p.z))*Math.SQRT1_2
+      const depth=Math.abs((x-p.x)+(z-p.z))*Math.SQRT1_2
+      // Fade the foreground flame as a survivor walks over the torch. The
+      // actual point light and the circle of visibility do not flicker out.
+      const overlap=clamp((.73-across)/.44)*clamp((1.74-depth)/.68)
+      const strength=clamp(expires-s.time)*(1-.82*overlap)
       this.marks.draw('burn',x,.081,z,1.26,1.26,0x402319,strength,0,true)
       this.marks.draw('dash',x,.48,z,.81,.073,0x73432a,strength,Math.PI/2)
       this.marks.draw('dash',x,.81,z,.177,.143,0x1d2226,strength,Math.PI/2)
