@@ -140,7 +140,7 @@ export class WorldView {
     }
     this.shake *= Math.exp(-dt * 16)
     this.camera.updateMatrixWorld()
-    this.town.update(run, dt, this.extent)
+    this.town.update(run, dt, this.extent, plan?.at)
     this.outpost.update(s, this.extent, plan)
     this.cast.update(s, this.extent, this.endTime)
     this.feedback.update(run, settings, this.town.lamps, dt, plan)

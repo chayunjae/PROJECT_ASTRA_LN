@@ -127,7 +127,7 @@ export class Town {
     }
   }
 
-  update(run: Run, dt: number, extent: number) {
+  update(run: Run, dt: number, extent: number, preview?: Point) {
     if (this.source !== run) {
       this.reset()
       this.source = run
@@ -135,23 +135,29 @@ export class Town {
     const p = run.state.player
     const indoor = run.world.interior(p)
     this.stream(run, extent)
+    const focus:Point[] = [p]
+    if (preview && dist2(preview,p)<46) focus.push(preview)
+    // A cutaway should also cover a planned or built object in the foreground.
+    for (const o of run.state.structures) {
+      if(o.hp>0 && dist2(o,p)<=46 && run.world.interior(o)===indoor)focus.push(o)
+    }
     for (const chunk of this.chunks.values()) {
       const b = chunk.block
       const inBuilding = indoor === b
-      // Intersect the camera ray through the actor with the building footprint.
-      const dx = b.x - p.x
-      const dz = b.z - p.z
-      const near = Math.max(0, dx - 6.45, dz - 6.45)
-      const far = Math.min(dx + 6.45, dz + 6.45)
-      const rise = b.building === 'warehouse' ? 4.87 : b.building === 'workshop' ? 5.27 :
+      // Ray slope at the 36° orthographic camera is tan(36°)*sqrt(2).
+      const rise = b.building === 'warehouse' ? 6.22 : b.building === 'workshop' ? 5.27 :
         b.building === 'apartments' ? 9.1 : 6.42
-      // The sawtooth roof has tall corner stacks. Let close threats open the foreground too.
-      const overhead = b.building === 'warehouse' ? 1.35 : 0
-      const occluding = b.site ? siteBounds[b.site].some(([x,z,w,h])=>{
-        const first = Math.max(0,dx+x-w,dz+z-h)
-        const last = Math.min(dx+x+w,dz+z+h)
-        return first < last && first*1.027+.45 < (b.site==='freight'?4.85:3.45)
-      }) : !inBuilding && far > near && near * 1.027 + .45 < rise + overhead + .3
+      const occluding = !inBuilding && chunk.walls.length>0 && focus.some(point=>{
+        const dx=b.x-point.x, dz=b.z-point.z
+        if(b.site) return siteBounds[b.site].some(([x,z,w,h])=>{
+          const first = Math.max(0,dx+x-w,dz+z-h)
+          const last = Math.min(dx+x+w,dz+z+h)
+          return first < last && first*1.027+.45 < (b.site==='freight'?4.85:3.45)
+        })
+        const near=Math.max(0, dx-6.45, dz-6.45)
+        const far=Math.min(dx+6.45, dz+6.45)
+        return far>near && near*1.027+.45 < rise+.3
+      })
       for (const wall of chunk.walls) {
         const target = occluding ? .085 : inBuilding && !wall.interior ? 0 : 1
         wall.amount += (target - wall.amount) * Math.min(1, dt * 13)

@@ -3,7 +3,7 @@ import {
   InstancedBufferGeometry, Mesh, NearestFilter, NormalBlending, ShaderMaterial, type Scene,
 } from 'three'
 import { clamp, dist2, random, tau } from '../core/math.ts'
-import { darkness } from '../core/light.ts'
+import { darkness, threat } from '../core/light.ts'
 import type { Effect, Run, RunState } from '../core/state.ts'
 import type { Preferences } from '../platform/preferences.ts'
 import { facilities } from '../data/items.ts'
@@ -389,6 +389,8 @@ export class Feedback {
 
   private hazards(s: RunState) {
     const time=this.elapsed
+    // Several overlapping clouds must still leave the ground and action silhouettes visible.
+    const smoke=new Set<number>()
     for (const h of s.hazards) {
       const { x,z,radius:r }=h
       if (dist2(h,s.player)>29*29) continue
@@ -414,7 +416,10 @@ export class Feedback {
         this.marks.draw('alert',x,.089,z,2.27*r,2.27*r,color,.65+progress*.34,0,true)
         this.light.draw('ring',x,.092,z,2.27*r*progress,2.27*r*progress,color,.87,0,true)
       } else if (burning || toxin) {
-        this.marks.draw('burn',x,.08,z,2.3*r,2.3*r,toxin?0x536821:0x291c1a,.91,h.id,true)
+        const key=Math.round(x*.65)*8192+Math.round(z*.65)
+        if (toxin && smoke.has(key)) continue
+        if (toxin) smoke.add(key)
+        this.marks.draw('burn',x,.08,z,2.3*r,2.3*r,toxin?0x4b5b2d:0x291c1a,toxin?.65:.91,h.id,true)
         const fade=clamp((h.expires-s.time)*2)
         for (let i=0;i<(burning ? 23 : 11);i++) {
           const radius=r*Math.sqrt((i*23%29)/29),phi=i*2.4+h.id
@@ -427,11 +432,11 @@ export class Feedback {
             this.light.draw('dash',a+f*.27,f*2,c,.044,.082,glint,fade*(1-f))
             if (i%3===0) this.marks.draw('smoke',a+.4*f,1+1.13*f,c,1.3,1.2,0x332e2e,.6*(1-f)*fade)
           } else {
-            this.marks.draw('smoke',a+.33*f,.41+f*.73,c,1.82,1.92,poison,.41*(1-f)*fade)
+            this.marks.draw('smoke',a+.33*f,.41+f*.73,c,1.82,1.92,poison,.32*(1-f)*fade)
             this.light.draw('light',a+.2*f,f*.59+.21,c,.26,.26,poison,(1-f)*fade)
           }
         }
-        this.light.draw('light',x,.15,z,r*3.1,r*3.1,burning?0xff5411:0xc1de5c,fade*.6,0,true)
+        this.light.draw('light',x,.15,z,r*3.1,r*3.1,burning?0xff5411:0x94bf51,fade*(toxin?.28:.6),0,true)
       }
     }
   }
@@ -464,14 +469,16 @@ export class Feedback {
     const low=settings.quality==='low'
     const t=this.elapsed
     const dark=darkness(s)
+    const intensity=threat(s)
     for (const e of run.effects) this.emit(e,settings.gore)
     let i=0
     for (const mark of this.residue) {
-      const fade=clamp(1-(t-mark.at)/(mark.blood ? 32 : 47))
+      const fade=clamp(1-(t-mark.at)/(mark.blood ? 17+intensity*25 : 47))
       if (!fade || (mark.blood && !settings.gore)) continue
       this.residue[i++]=mark
       if (dist2(mark,p)>850) continue
-      this.marks.draw(mark.blood?'blood':'burn',mark.x,.075,mark.z,mark.size,mark.size,
+      const stain=mark.size*(mark.blood ? .71+intensity*.54:1)
+      this.marks.draw(mark.blood?'blood':'burn',mark.x,.076,mark.z,stain,stain,
         mark.blood ? 0x580d19 : 0x171b1d,fade*.94,mark.angle,true)
     }
     this.residue.length=i
@@ -494,6 +501,19 @@ export class Feedback {
         const x=ox+((j*11.1231)%30)-11,z=oz+((j*3.713)%30)-11
         if (Math.abs(x-24*Math.round(x/24))>4 && Math.abs(z-24*Math.round(z/24))>4) continue
         this.light.draw('splash',x,.014,z,f*.54,f*.54,0xa4c6d9,(1-f)*.38,0,true)
+      }
+    }
+    if (s.torch && dist2(s.torch,p)<900) {
+      const {x,z,expires}=s.torch, strength=clamp(expires-s.time)
+      this.marks.draw('burn',x,.081,z,1.26,1.26,0x402319,strength,0,true)
+      this.marks.draw('dash',x,.48,z,.81,.073,0x73432a,strength,Math.PI/2)
+      this.marks.draw('dash',x,.81,z,.177,.143,0x1d2226,strength,Math.PI/2)
+      this.light.draw(frames[Math.floor(t*14)%frames.length],x,1.17,z,.68,1.03,white,strength)
+      this.light.draw('light',x,1.22,z,2.35,2.35,0xff8538,.47*strength)
+      if(!low)for(let i=0;i<9;i++) {
+        const f=(i*.612+t*.75)%1
+        this.light.draw('dash',x+f*.23+Math.cos(i*1.84)*.115,1.22+f*1.22,z,.032,.048,
+          glint,(1-f)*strength)
       }
     }
     this.hazards(s)

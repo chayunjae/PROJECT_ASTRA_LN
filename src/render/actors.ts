@@ -1,6 +1,6 @@
 import {
   CanvasTexture, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4,
-  MeshBasicMaterial, MeshDepthMaterial, NearestFilter, PlaneGeometry, RGBADepthPacking, SRGBColorSpace, TextureLoader,
+  Mesh, MeshBasicMaterial, MeshDepthMaterial, ShaderMaterial, Vector2, Vector4, NearestFilter, PlaneGeometry, RGBADepthPacking, SRGBColorSpace, TextureLoader,
   type Scene, type Texture,
 } from 'three'
 import type { Actor, RunState } from '../core/state.ts'
@@ -177,6 +177,7 @@ class CastBatch {
   }
 }
 
+const clothes=[0xf5faff,0xbfcad7,0xb6b8ac,0xe8cab6,0x9cacae,0xdad2d4]
 const sizes: Record<string, number> = { brute: 1.19, warden: 1.38, matron: 1.48, dredger: 1.55, armored: 1.08 }
 
 // Small grounded silhouettes remain visible on overcast nights and when shadow maps are disabled.
@@ -216,6 +217,95 @@ class ContactShadows {
   }
 }
 
+// Redraw only the player when silhouettes cross. The rim is sampled from the exact
+// animated tile (including a customised outfit) and follows its ground-folded geometry.
+class SurvivorRim {
+  private readonly material = new ShaderMaterial({
+    transparent:true, depthTest:false, depthWrite:false, toneMapped:false,
+    uniforms:{
+      sheet:{value:null}, tile:{value:new Vector4()}, texel:{value:new Vector2()},
+      tint:{value:new Color()}, strength:{value:0}, recover:{value:0},
+    },
+    vertexShader:`
+      uniform vec4 tile;
+      varying vec2 point;
+      void main() {
+        point=tile.xy+uv*tile.zw;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }
+    `,
+    fragmentShader:`
+      uniform sampler2D sheet;
+      uniform vec4 tile;
+      uniform vec2 texel;
+      uniform vec3 tint;
+      uniform float strength;
+      uniform float recover;
+      varying vec2 point;
+      float edge(vec2 p) {
+        vec2 d=min(p-tile.xy,tile.xy+tile.zw-p);
+        return step(0.,min(d.x,d.y))*texture2D(sheet,p).a;
+      }
+      float neighbours(vec2 radius) {
+        float a=max(edge(point+vec2(radius.x,0.)),edge(point-vec2(radius.x,0.)));
+        float b=max(edge(point+vec2(0.,radius.y)),edge(point-vec2(0.,radius.y)));
+        float c=max(edge(point+radius),edge(point-radius));
+        vec2 diag=vec2(radius.x,-radius.y);
+        return max(max(a,b),max(c,max(edge(point+diag),edge(point-diag))));
+      }
+      void main() {
+        vec4 pigment=texture2D(sheet,point);
+        if(pigment.a>.5) {
+          if(recover<.01) discard;
+          gl_FragColor=vec4(pigment.rgb*tint+vec3(.013,.009,.004),recover);
+        } else if(neighbours(texel)>.5) {
+          gl_FragColor=vec4(1.,.56,.158,strength);
+        } else {
+          if(strength<.29 || neighbours(texel*2.)<=.5)discard;
+          gl_FragColor=vec4(.011,.005,.001,strength*.95);
+        }
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+  readonly mesh=new Mesh(undefined,this.material)
+  private pressure=0
+  private time=0
+
+  constructor(scene: Scene) {
+    this.mesh.name='survivor-rim'
+    this.mesh.visible=false
+    this.mesh.renderOrder=32
+    this.mesh.frustumCulled=false
+    this.mesh.matrixAutoUpdate=false
+    scene.add(this.mesh)
+  }
+
+  mark(batch: CastBatch, frame:number, tile:number, state:RunState, crowded:boolean) {
+    const u=this.material.uniforms
+    const {columns,rows}=batch.layout
+    const dt=state.time-this.time
+    const aim=crowded?1:0
+    this.pressure=dt<0 || dt>.35 ? aim : Math.max(aim,this.pressure-Math.max(0,dt)*3.2)
+    this.time=state.time
+    u.sheet.value=batch.mesh.material.map
+    u.tile.value.set((frame%columns)/columns,1-(Math.floor(frame/columns)+1)/rows,1/columns,1/rows)
+    u.texel.value.set(1/(columns*tile),1/(rows*tile))
+    u.strength.value=.23+.73*this.pressure
+    u.recover.value=.9*this.pressure
+    const index=batch.mesh.count-1
+    this.mesh.geometry=batch.mesh.geometry
+    batch.mesh.getMatrixAt(index,this.mesh.matrix)
+    batch.mesh.getColorAt(index,u.tint.value)
+    this.mesh.matrixWorldNeedsUpdate=true
+    this.mesh.visible=state.player.hp>0
+  }
+  dispose() {
+    this.mesh.removeFromParent()
+    this.material.dispose()
+  }
+}
+
 export class Cast {
   private readonly batches = new Map<string, CastBatch>()
   private readonly scene: Scene
@@ -223,6 +313,8 @@ export class Cast {
   private readonly manifest: Manifest
   private request: AbortController | undefined
   private readonly contacts: ContactShadows
+  private readonly rim: SurvivorRim
+  private crowded = false
   private carryRequest?: AbortController
   private held = ''
   private current = ''
@@ -230,6 +322,7 @@ export class Cast {
 
   private constructor(scene: Scene, elevation: number, manifest: Manifest) {
     this.contacts = new ContactShadows(scene)
+    this.rim = new SurvivorRim(scene)
     this.scene = scene
     this.elevation = elevation
     this.manifest = manifest
@@ -320,12 +413,19 @@ export class Cast {
     const size = sizes[key] ?? 1
     this.contacts.add(actor, size * (1 - .27 * jump))
     b.draw(actor, frame, tint, light, Math.max(0, 1 - hit * 8), .09 + jump, size)
+    if (actor === p) this.rim.mark(b, frame, this.manifest.tile, s, this.crowded)
   }
 
   update(s: RunState, extent: number, over: number) {
     const p = s.player
     const dark = darkness(s)
     this.contacts.mesh.count = 0
+    this.rim.mesh.visible = false
+    const overlap=(actor: Point)=>{
+      const dx=actor.x-p.x, dz=actor.z-p.z
+      return dx+dz>-.1 && dx+dz<4.8 && Math.abs(dx-dz)<1.66
+    }
+    this.crowded = s.structures.some(o=>o.hp>0 && overlap(o)) || s.people.some(n=>n.hp>0 && overlap(n))
     if (this.held !== this.current + p.weapon) void this.carry(p.look,p.weapon)
     const rangeSquared = extent * extent
     for (const batch of this.batches.values()) batch.mesh.count = 0
@@ -339,8 +439,9 @@ export class Cast {
     for (const mob of s.enemies) {
       const d2 = dist2(p, mob)
       if (d2 > rangeSquared) continue
+      if (!this.crowded && d2<17 && overlap(mob)) this.crowded=true
       const brightness = 1.04 - dark * (p.light && d2 < 54 ? .37 : .86)
-      this.put(mob, mob.kind, s, brightness, 0xf5faff, 'walk', over)
+      this.put(mob, mob.kind, s, brightness, mob.kind==='infected' ? clothes[mob.id%clothes.length] : 0xf5faff, 'walk', over)
     }
     for (const person of s.people) {
       if (person.hp <= 0 || dist2(person, p) > rangeSquared) continue
@@ -359,6 +460,7 @@ export class Cast {
     this.disposed = true
     this.carryRequest?.abort()
     this.contacts.dispose()
+    this.rim.dispose()
     this.request?.abort()
     for (const batch of this.batches.values()) batch.dispose()
     this.batches.clear()

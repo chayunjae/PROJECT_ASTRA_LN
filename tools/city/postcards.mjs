@@ -32,7 +32,7 @@ try {
     const update=view.town.update.bind(view.town)
     view.town.update=(...args)=>{
       update(...args)
-      for(const chunk of view.town.chunks.values())if(chunk.block.site){
+      for(const chunk of view.town.chunks.values())if(chunk.block.site || chunk.block.building==='market'){
         for(const wall of chunk.walls) {
           wall.mesh.material=wall.solid
           wall.mesh.visible=wall.mesh.castShadow=true
@@ -40,26 +40,28 @@ try {
       }
     }
     window.plate=async(stage)=>{
-      const sim=Simulation.start({mode:'defense',stage,job:'soldier',look:defaultLook,seed:stages[stage].seed})
+      const market=stage===5
+      const sim=Simulation.start({mode:market?'infinity':'defense',stage:market?0:stage,
+        job:'soldier',look:defaultLook,seed:market?2909:stages[stage].seed})
       await view.prepare(sim)
       const s=sim.state
       const [x,z,zoom,hour]=[
         [-9.9,-8.5,1.27,17.5],[-10,-9.9,1.21,17.9],[-12.3,-12.2,1.1,16.9],
-        [-10.45,-9.2,1.19,17.2],[-13.3,-13.1,.93,16.8],
+        [-10.45,-9.2,1.19,17.2],[-13.3,-13.1,.93,16.8],[-10.45,-9.68,1.19,17.8],
       ][stage]
       Object.assign(s.player,{x,z,light:false})
       s.clock=hour
-      s.weather=stages[stage].weather
+      s.weather=market?'rain':stages[stage].weather
       const settings={...initialPreferences,zoom,shake:false,flash:false}
       for(let frame=0;frame<12;frame++)view.render(sim,settings,.05)
-      return [...view.town.chunks.values()].some(chunk=>chunk.block.site===landmarks[stage])
+      return [...view.town.chunks.values()].some(chunk=>market ? chunk.block.building==='market':chunk.block.site===landmarks[stage])
     }
     window.finish=()=>view.dispose()
-    return landmarks
+    return [...landmarks,'market']
   })
   for(const [stage,name] of names.entries()) {
     assert.ok(await page.evaluate(stage=>window.plate(stage),stage),'Missing '+name)
-    const data=await page.screenshot({path:out+'/mission-'+(stage+1)+'.jpg',quality:94})
+    const data=await page.screenshot({path:out+'/'+(name==='market'?'market':'mission-'+(stage+1))+'.jpg',quality:94})
     console.log(stage+1,name,data.length)
   }
   await page.evaluate(()=>window.finish())

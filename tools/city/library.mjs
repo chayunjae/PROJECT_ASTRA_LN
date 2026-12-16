@@ -87,7 +87,7 @@ export async function exportLibrary() {
     register(root, kind, i % 3 * 23, Math.floor(i / 3) * 22)
   }
   const props = ['car', 'van', 'lamp', 'hydrant', 'bin', 'crate', 'drum', 'barrier',
-    'tree', 'bench', 'kiosk', 'cone', 'fence']
+    'tree', 'bench', 'kiosk', 'cone', 'fence', 'radio', 'checkout', 'gurney', 'toolCart', 'records', 'settee', 'freightPallet']
   for (const [i, kind] of props.entries()) register(kit.prop(kind, 1), kind, i * 4, 37)
   for (const variant of [0, 2, 3, 4, 5]) register(kit.prop('car', variant), 'car-' + variant, variant * 4, 45)
 

@@ -250,6 +250,16 @@ export class Atmosphere {
     for (let i = 0; i < this.streetLights.length; i++) {
       const light = this.streetLights[i]
       const beam = this.shafts[i]
+      // When needed, allocate the last pooled light to the deployed flame.
+      if (i===this.streetLights.length-1 && s.torch && dist2(s.torch,p)<22*22) {
+        const ember = s.torch
+        const flicker = settings.flash ? Math.sin(time*19.8)*2.6 + Math.sin(time*9.7)*4.1 : 0
+        light.position.set(ember.x,1.35,ember.z)
+        light.color.setHex(0xff8a32)
+        light.intensity = (47+flicker)*clamp(ember.expires-s.time)
+        beam.visible = false
+        continue
+      }
       const at = powered[i] ?? lamps[i - powered.length]
       if (!at || (low && i > 1) || (!powered[i] && (dist2(at,p) > 525 || s.event?.kind === 'blackout'))) {
         light.intensity = 0

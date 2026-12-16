@@ -1,3 +1,5 @@
+import { isFurniture } from '../../data/interiors.ts'
+import { makeFurniture } from './rooms.ts'
 import type { PropKind } from '../../data/districts.ts'
 import { Batch, type Point3 } from './mesh.ts'
 import { stream } from './paint.ts'
@@ -105,9 +107,39 @@ function machine(m: Batch, variant: number) {
 }
 
 export function makeProp(atlas: SurfaceAtlas, kind: PropKind, variant: number) {
+  if (isFurniture(kind)) return makeFurniture(atlas, kind, variant)
   if (kind === 'car' || kind === 'van') return vehicle(atlas, kind === 'van', variant)
   const m = new Batch(atlas)
   switch (kind) {
+    case 'radio': {
+      // Fold-out field receiver on a scuffed flight case.
+      const teal=0x236960
+      m.box(0,.37,0,1.02,.67,.65,teal,'plaster')
+      m.box(0,.68,0,1.05,.128,.68,zinc)
+      for (const side of [-1,1]) {
+        m.box(.44*side,.33,0,.062,.67,.669,steel)
+        m.box(.41*side,.59,.354,.107,.151,.033,black)
+        m.box(.41*side,.56,.383,.081,.097,.045,zinc)
+        for(const j of [-1,1])m.box(.4*side,.054,.24*j,.164,.108,.156,black)
+      }
+      m.sign(0,.33,.327,.47,.26,'checkpoint')
+      m.box(-.05,.99,.015,.777,.49,.451,black,'plaster')
+      m.sign(-.246,1.048,.245,.301,.18,'mint')
+      m.sign(-.245,1.07,.25,.263,.025,'paint',teal)
+      m.sign(-.261,.872,.245,.24,.056,'caution')
+      for(let j=0;j<8;j++)m.box(-.016+j*.039,1.072,.245,.016,.204,.033,zinc)
+      m.tube([-.317,1.211,-.043],[-.439,2.018,-.176],.019,zinc,5)
+      m.tube([-.439,2.018,-.176],[-.451,2.108,-.189],.039,white,6)
+      m.box(-.452,2.103,-.19,.066,.08,.071,white,'amber')
+      m.tube([.271,1.229,-.045],[.271,1.669,-.045],.023,black,5)
+      for(let i=0;i<3;i++)m.tube([.013+i*.105,.889,.243],[.013+i*.105,.889,.284],.041,i===0?orange:zinc)
+      m.box(.406,.847,.14,.093,.233,.19,black)
+      m.tube([.398,.82,.138],[.481,.63,.298],.027,black,5)
+      m.tube([.481,.63,.298],[.238,.883,.267],.024,black,5)
+      m.side=1
+      m.sign(0,.382,.518,.52,.27,'caution')
+      break
+    }
     case 'lamp':
       streetlamp(m, variant)
       break
