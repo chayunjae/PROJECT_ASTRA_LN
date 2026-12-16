@@ -121,7 +121,7 @@ function paint() {
         for (let n=0;n<220;n++) {
           const y=roll()*94-47, x=(roll()-.5)*(74-Math.abs(y)*1.18)
           ctx.globalAlpha = roll()*(1-Math.abs(y)/47)*(1-Math.abs(x)/42)
-          box(x-5,y,4+roll()*21,.6+roll())
+          box(x-3,y,2+roll()*13,.6+roll())
         }
         break
       case 'chip':
@@ -482,8 +482,8 @@ export class Feedback {
         this.light.draw('light',l.x,4.11,l.z,2.46,2.46,0xff9849,strength)
         this.light.draw('spark',l.x,4.1,l.z,.62,.62,0xffca85,strength*.74)
         if (wet) {
-          this.light.draw('puddle',l.x+1.78,.055,l.z+1.78,1.66,6.23,0xff8b37,strength*.72,-Math.PI/4,true)
-          this.light.draw('puddle',l.x+2.05,.056,l.z+2.05,.57,6.7,0xffcc89,strength*.97,-Math.PI/4,true)
+          this.light.draw('puddle',l.x+1.38,.055,l.z+1.38,2.38,6.23,0xff8b37,strength*.54,Math.PI/4,true)
+          this.light.draw('puddle',l.x+1.63,.056,l.z+1.63,.87,5.48,0xffcc89,strength*.84,Math.PI/4,true)
         }
       }
     }

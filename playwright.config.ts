@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 const release = !!process.env.AFTERLINE_RELEASE
-const baseURL = 'http://127.0.0.1:' + (release ? '4186' : '5186')
+const baseURL = 'http://127.0.0.1:' + (release ? '4173' : '5186')
 
 export default defineConfig({
   testDir: 'test/browser',
@@ -18,7 +18,7 @@ export default defineConfig({
     screenshot: 'only-on-failure', trace: 'retain-on-failure',
   },
   webServer: {
-    command: release ? 'npm.cmd run preview -- --port 4186 --strictPort' : 'npm.cmd run dev -- --port 5186 --strictPort',
-    url: baseURL, reuseExistingServer: false, timeout: 45_000, stdout: 'pipe',
+    command: release ? 'npm.cmd run preview -- --port 4173 --strictPort' : 'npm.cmd run dev -- --port 5186 --strictPort',
+    url: baseURL, reuseExistingServer: release, timeout: 45_000, stdout: 'pipe',
   },
 })

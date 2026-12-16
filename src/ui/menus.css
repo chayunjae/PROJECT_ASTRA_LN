@@ -6,7 +6,7 @@
 .title-stack{position:absolute;left:8.3vw;top:48.7%;transform:translateY(-50%);width:max-content}
 .brand{position:relative;width:max-content;filter:drop-shadow(0 4px 12px #0007);isolation:isolate}
 .grain-def{position:absolute;pointer-events:none}
-.brand h1{color:#f5ecdb;font:900 min(9.26vw,16.75vh)/.9 var(--display);white-space:nowrap;letter-spacing:-.039em;
+.brand h1{color:#f5ecdb;font:900 min(9.26vw,16.75vh)/.9 var(--display);white-space:nowrap;letter-spacing:-.012em;
   padding:0 .048em .058em 0;margin-left:-.031em;filter:url('#weathered')}
 .brand h1 span{color:#f5ecdb}
 .korean{display:flex;align-items:center;gap:5.7%;padding:.66em .15em 0 .11em;
@@ -95,10 +95,8 @@
 .missions button>.symbol{margin-left:auto}
 .missions button>.cleared{margin-left:auto;flex-direction:row;gap:.35rem;color:var(--mint);font-size:.81rem}
 .briefing{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:end;border:1px solid var(--edge);overflow:hidden}
-.city-art{position:absolute;z-index:-2;inset:0;background:url('/art/title/relay.png') 48% 42%/221% auto;opacity:.93}
-.loc-1 .city-art{filter:saturate(.52) hue-rotate(-26deg);background-position:34% 33%}
-.loc-2 .city-art{filter:hue-rotate(169deg) saturate(.42);background-position:42% 8%}
-.briefing:after{position:absolute;inset:0;z-index:-1;content:'';background:linear-gradient(0deg,#0b161b 10%,#0b161bee 27%,transparent 90%)}
+.city-art{position:absolute;z-index:-2;inset:0;background:#0c1c23 center/cover no-repeat;animation:fade-in .28s ease both}
+.briefing:after{position:absolute;inset:0;z-index:-1;content:'';background:linear-gradient(0deg,#0b161b 10%,#0b161beb 24%,#0b161b12 76%)}
 .briefing-body{padding:clamp(22px,3.55vw,74px);animation:arrive .27s both}
 .briefing h3{font-size:clamp(1.9rem,3.45vw,3.75rem);margin:.44em 0 .3em}
 .intel{display:flex;align-items:center;gap:clamp(18px,2.72vw,56px);border-top:1px solid var(--edge);margin-top:2rem;padding-top:1.32rem}

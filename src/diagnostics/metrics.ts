@@ -13,9 +13,13 @@ export class Metrics {
   private cpuTotal = 0
 
   record(now: number, cpuTime: number, dt: number, steps: number) {
-    if (!this.start) this.start = now
     this.frames++
     this.steps += steps
+    if (!this.start || !dt) {
+      this.start = now
+      this.sampleFrames = this.cpuTotal = 0
+      return
+    }
     this.sampleFrames++
     this.cpuTotal += cpuTime
     if (dt > .1) this.stalls++

@@ -44,7 +44,7 @@ function Wordmark() {
     <svg width="0" height="0" aria-hidden className="grain-def">
       <filter id="weathered" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
         <feTurbulence type="fractalNoise" baseFrequency=".58 .82" numOctaves="3" seed="34" result="texture"/>
-        <feColorMatrix in="texture" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -3 -3 -3 0 6.05" result="ink"/>
+        <feColorMatrix in="texture" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -3 -3 -3 0 6.25" result="ink"/>
         <feComposite in="SourceGraphic" in2="ink" operator="in"/>
       </filter>
     </svg>
@@ -103,7 +103,7 @@ export function Title({game}:Props) {
       <Wordmark/>
       <nav aria-label="게임 모드" ref={nav} className="navigation">
         {choices.map(({label,action}, i)=><button key={label} aria-current={i===index}
-          className={index===i?'chosen':''} onClick={action} onFocus={()=>select(i)} onMouseEnter={()=>select(i)}>
+          className={index===i?'chosen':''} onClick={action} onFocus={()=>select(i)} onPointerMove={()=>select(i)}>
           <i className="needle"/><span>{label}</span>
           {latest && i===0 && <small>{latest.state.defense?'방어 '+(latest.state.stage+1):'생존'} · {formatTime(latest.state.time)}</small>}
         </button>)}
@@ -238,14 +238,14 @@ export function Stages({game}:Props) {
     <div className="mission-main">
       <nav className="missions">
         {stages.map((m,i)=><button key={m.goal} onClick={()=>game.selectStage(i)}
-          onFocus={()=>setChoice(i)} onMouseEnter={()=>setChoice(i)} className={choice===i?'selected':''}>
+          onFocus={()=>setChoice(i)} onPointerMove={()=>setChoice(i)} className={choice===i?'selected':''}>
           <b>0{i+1}</b><span><small>{districts[m.district].name}</small><strong>{m.name}</strong></span>
           {game.records.stages.includes(i) && <span className="cleared"><Icon name="tick"/>완료</span>}
           <Icon name="next" size={19}/>
         </button>)}
       </nav>
       <article className={'briefing loc-'+mission.district}>
-        <div className="city-art" />
+        <div className="city-art" key={choice} style={{backgroundImage:'url("./art/city/mission-'+(choice+1)+'.jpg")'}} />
         <div className="briefing-body" key={mission.goal}>
           <div className="eyebrow"><Icon name="pin" size={15}/>{neighborhood.name}　/　{weatherNames[mission.weather]}</div>
           <h3>{mission.name}</h3>
