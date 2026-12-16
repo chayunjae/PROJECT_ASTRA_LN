@@ -1,7 +1,10 @@
-import { facilities, names, roleIds, roles, type Facility, type Role } from '../data/items.ts'
+import { isFurniture, furniture } from '../data/interiors.ts'
+import { facilities, resources, names, roleIds, roles, type Facility, type Role } from '../data/items.ts'
 import { placeNames, stages } from '../data/districts.ts'
 import { clamp, dist, dist2, facing, nearest, offset, origin, pick, random, sq, toward, type Point } from './math.ts'
 import { grantXp, heal, gainEquipment, gainWeapon, pay, unownedWeapon } from './progression.ts'
+import { listen } from './radio.ts'
+import { frequencies } from '../data/signals.ts'
 import { actor, effect, notice, type Person, type Run, type RunState, type Structure } from './state.ts'
 import { isVehicle, searchable, type Prop } from './world.ts'
 
@@ -277,6 +280,15 @@ function search(run: Run, prop: Prop) {
   const pack = p.pack
   const place = run.world.at(prop).building
   const extra = prop.indoor && p.talents.includes('scavenger') ? 2 : 1
+  if (isFurniture(prop.kind)) {
+    const item = furniture[prop.kind]
+    const amount = extra * item.count
+    pack[item.resource] += amount
+    notice(s, item.name + ' · ' + resources[item.resource] + ' ' + amount + '개 확보')
+    grantXp(run, 5)
+    effect(run, prop, 'spark', { cue: 'pickup' })
+    return
+  }
   pack.scrap += (2 + prop.variant % 5) * extra
   pack.ammo += (p.job === 'soldier' ? 18 : 12) * extra
   pack.cloth += extra
@@ -312,7 +324,7 @@ function search(run: Run, prop: Prop) {
 export type Interaction =
   | { kind: 'talk'; target: Person; label: string }
   | { kind: 'service'; target: Structure; label: string }
-  | { kind: 'vehicle' | 'search'; target: Prop; label: string }
+  | { kind: 'radio' | 'vehicle' | 'search'; target: Prop; label: string }
   | { kind: 'exit'; label: string }
 
 export function interaction(run: Run): Interaction | null {
@@ -341,14 +353,14 @@ export function interaction(run: Run): Interaction | null {
   }
   for (const obj of run.world.props(p, 3.6)) {
     const vehicle = isVehicle(obj)
-    if (!vehicle && (!searchable(obj) || s.looted[obj.id] > s.time)) continue
+    if (!vehicle && obj.kind!=='radio' && (!searchable(obj) || s.looted[obj.id] > s.time)) continue
     const dx = Math.max(0, Math.abs(p.x - obj.x) - obj.halfX)
     const dz = Math.max(0, Math.abs(p.z - obj.z) - obj.halfZ)
     const d = Math.sqrt(dx * dx + dz * dz)
     if (d > 1.47 || d >= best || run.world.interior(p) !== run.world.interior(obj)) continue
     best = d
-    at = vehicle ? { kind: 'vehicle', target: obj, label: '차량 탑승' } :
-      { kind: 'search', target: obj, label: obj.kind === 'crate' ? '보급 상자 수색' : '물자 수색' }
+    at = obj.kind==='radio' ? {kind:'radio',target:obj,label:'무전 기록 확인'} : vehicle ? { kind: 'vehicle', target: obj, label: '차량 탑승' } :
+      { kind: 'search', target: obj, label: isFurniture(obj.kind) ? furniture[obj.kind].name + ' 수색' : obj.kind === 'crate' ? '보급 상자 수색' : '물자 수색' }
   }
   return at
 }
@@ -361,6 +373,13 @@ export function interact(run: Run) {
   }
   switch (option.kind) {
     case 'talk': return option.target.id
+    case 'radio': {
+      const block=run.world.at(option.target)
+      const index=frequencies.findIndex(f=>f.col===block.col && f.row===block.row)
+      if (listen(run,index)) return { signal:index }
+      notice(run.state,'수신기 가까이에서 다시 시도하세요')
+      break
+    }
     case 'vehicle': enterVehicle(run, option.target); break
     case 'exit': leaveVehicle(run); break
     case 'search': search(run, option.target); break

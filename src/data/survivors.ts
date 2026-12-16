@@ -75,6 +75,11 @@ export const talents = {
   firstAid: ['응급 보급', '즉시 체력 40을 회복하고 응급 키트 하나를 얻는다.'],
   supply: ['긴급 조달', '즉시 탄약 36발과 고철 12개를 받는다.'],
   meal: ['도시락', '허기와 갈증을 모두 해소하고 생수를 얻는다.'],
+  restore: ['야전 정비', '가까운 시설 3곳의 내구도를 65씩 회복하고 고철 8개를 받는다.'],
+  detox: ['격리 키트', '출혈과 감염을 없애고 억제제 하나를 챙긴다.'],
+  regroup: ['전열 정비', '스태미나를 채우고 회피와 직업 기술을 바로 쓸 수 있다.'],
+  diversion: ['가짜 무전', '현재 위치에 6초 동안 적을 유인하는 신호를 남긴다. 이동해 거리를 벌리자.'],
 } as const
 export type Talent = keyof typeof talents
-export const repeatable: Talent[] = ['firstAid', 'supply', 'meal']
+export const fieldChoices: Talent[] = ['restore', 'detox', 'regroup', 'diversion']
+export const repeatable: Talent[] = ['firstAid', 'supply', 'meal', ...fieldChoices]

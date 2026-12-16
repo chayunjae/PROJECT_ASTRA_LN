@@ -132,6 +132,7 @@ export interface Defense {
 
 export interface RunState extends StartOptions {
   version: 1
+  roomLayout: 0 | 1
   time: number
   rng: number
   nextId: number
@@ -162,6 +163,10 @@ export interface RunState extends StartOptions {
   broken: Record<string, number>
   looted: Record<string, number>
   visited: Record<string, boolean>
+  signals: number[]
+  torch: (Point & { expires: number }) | null
+  callReady: number
+  waypoint: (Point & { label: string }) | null
   parked: (Point & { id: string; angle: number; van: boolean; fuel: number })[]
   quest: { accepted: boolean; target: number; completed: number; availableAt?: number }
   log: { time: number; text: string }[]
@@ -211,7 +216,7 @@ export function freshState(options: StartOptions): RunState {
   const player: Player = {
     ...actor(1, { x: 0, z: 0 }, spec.hp), job, look: { ...look },
     pack: { scrap: defense ? stage.budget : 13, ammo: defense ? 160 : 74, food: 3, water: 3, herb: 2,
-      medkit: 3, serum: 1, seeds: 2, fuel: 2, cloth: 2, grenade: 2 },
+      medkit: 3, serum: 1, seeds: 2, fuel: 2, cloth: 2, grenade: 2, torch: 1 },
     weapons: initial, weapon: primary, loaded, reloadEnd: 0, armor: spec.armor, charm: spec.charm,
     armors: [spec.armor], charms: [spec.charm], talents: [], level: 1, xp: 0, nextXp: 20, stamina: 100,
     hunger: 100, thirst: 100, infection: 0, bleedingUntil: 0, safeUntil: 0, slowUntil: 0,
@@ -219,13 +224,14 @@ export function freshState(options: StartOptions): RunState {
     light: true, sprint: false, vehicle: null, fuel: 0, angle: 0,
   }
   const state: RunState = {
-    ...options, look: { ...look }, version: 1, time: 0, rng: options.seed >>> 0,
+    ...options, look: { ...look }, version: 1, roomLayout: 1, time: 0, rng: options.seed >>> 0,
     nextId: 2, status: 'playing', reason: '', player,
     district: defense ? stage.district : 0, weather: defense ? stage.weather : 'rain',
     weatherAt: 67, lightningAt: 6, lastLightning: -10,
     clock: defense ? 18.7 + options.stage * .75 : 17.85,
     nextSpawn: 1, nextEvent: 34, event: null, nextBoss: 105, regionBossAt: [105, 0, 0],
     kills: 0, bosses: 0, pending: [], enemies: [], people: [], structures: [], drops: [], hazards: [], corpses: [],
+    signals: [], callReady: 0, waypoint: null, torch: null,
     broken: {}, looted: {}, visited: {}, parked: [],
     quest: { accepted: false, target: 0, completed: 0 }, log: [],
     defense: defense ? { wave: 0, left: 0, phase: 'prepare', nextWave: 32, revives: 3, resetUsed: false, rescued: 0, bossKills: 0 } : null,

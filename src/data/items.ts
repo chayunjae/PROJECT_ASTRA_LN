@@ -1,12 +1,12 @@
 export const resources = {
   scrap: '고철', ammo: '공용 탄약', food: '식량', water: '생수', herb: '약초', medkit: '응급 키트',
-  serum: '억제제', seeds: '씨앗', fuel: '연료', cloth: '천', grenade: '신호 폭탄',
+  serum: '억제제', seeds: '씨앗', fuel: '연료', cloth: '천', grenade: '신호 폭탄', torch: '비상 횃불',
 } as const
 export type Resource = keyof typeof resources
 export type Pack = Record<Resource, number>
 export type Cost = Partial<Pack>
 export const resourceIds = Object.keys(resources) as Resource[]
-export const consumables: Resource[] = ['food', 'water', 'medkit', 'serum', 'grenade']
+export const consumables: Resource[] = ['food', 'water', 'medkit', 'serum', 'grenade', 'torch']
 
 export const recipes = [
   { name: '응급 키트', cost: { herb: 2, cloth: 1 }, output: 'medkit', count: 1 },
@@ -15,6 +15,7 @@ export const recipes = [
   { name: '신호 폭탄', cost: { scrap: 3, fuel: 1 }, output: 'grenade', count: 1 },
   { name: '모종 채취', cost: { food: 1 }, output: 'seeds', count: 3 },
   { name: '빗물 여과', cost: { cloth: 1, scrap: 1 }, output: 'water', count: 2 },
+  { name: '비상 횃불', cost: { scrap: 2, cloth: 1 }, output: 'torch', count: 1 },
 ] satisfies { name: string; cost: Cost; output: Resource; count: number }[]
 
 export const facilities = {

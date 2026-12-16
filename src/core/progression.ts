@@ -1,4 +1,4 @@
-import { armors, charms, jobs, repeatable, talents, type Armor, type Charm, type Talent } from '../data/survivors.ts'
+import { armors, charms, jobs, fieldChoices, repeatable, talents, type Armor, type Charm, type Talent } from '../data/survivors.ts'
 import { consumables, recipes, resourceIds, resources, type Cost, type Pack, type Resource } from '../data/items.ts'
 import { thrown, ammoCost, weaponIds, weapons, type WeaponId } from '../data/weapons.ts'
 import { clamp, dist, dist2, offset, pick, random, type Point } from './math.ts'
@@ -37,6 +37,8 @@ export function hazard(s: RunState, kind: Hazard['kind'], source: Point, at: Poi
 }
 
 export function heal(p: Player, hp: number) {
+  // A lethal hit is final for this life, including on a simultaneous field-care level.
+  if (p.hp <= 0) return
   p.hp = clamp(p.hp + hp, 0, p.maxHp)
 }
 
@@ -71,6 +73,15 @@ export function useItem(run: Run, id: Resource, target?: Point) {
       if (p.infection <= 0) return false
       p.infection = Math.max(0, p.infection - 69)
       break
+    case 'torch': {
+      if (p.vehicle || (s.torch && s.torch.expires > s.time)) {
+        notice(s, p.vehicle ? '차에서 내린 뒤 사용할 수 있습니다' : '이미 횃불이 켜져 있습니다')
+        return false
+      }
+      s.torch = { x:p.x, z:p.z, expires:s.time+70 }
+      effect(run, p, 'spark', { cue: 'interact', color:0xff853f })
+      break
+    }
     case 'grenade': {
       const at = target ?? p
       const d = dist(p, at)
@@ -82,7 +93,7 @@ export function useItem(run: Run, id: Resource, target?: Point) {
     default: return false
   }
   p.pack[id]--
-  if (id !== 'grenade') effect(run, p, 'heal', { cue: 'interact' })
+  if (id !== 'grenade' && id !== 'torch') effect(run, p, 'heal', { cue: 'interact' })
   notice(s, resources[id] + ' 사용')
   return true
 }
@@ -169,9 +180,16 @@ export function grantXp(run: Run, amount: number) {
   p.level++
   // Repeated supply cards should punctuate a large late horde, not interrupt every few seconds.
   const late = s.defense ? 0 : Math.max(0, p.level - 12)
-  p.nextXp = Math.min(160, 18 + p.level * 8) + Math.min(1150, Math.round(1.25 * late ** 1.87))
+  p.nextXp = Math.min(160, 18 + p.level * 8) + Math.min(1840, Math.round(1.25 * late ** 1.87))
   if (p.talents.includes('fieldCare')) heal(p, p.maxHp * .2)
-  const choices = (Object.keys(talents) as Talent[]).filter(k => !p.talents.includes(k))
+  const expanded = !s.defense && p.level >= 12
+  const choices = (Object.keys(talents) as Talent[]).filter(k => {
+    if (p.talents.includes(k)) return false
+    if (!expanded) return !fieldChoices.includes(k)
+    if (k === 'supply') return p.pack.ammo < 180 || p.pack.scrap < 38
+    if (k === 'detox') return p.infection > 8 || p.bleedingUntil > s.time || p.pack.serum < 2
+    return true
+  })
   while (s.pending.length < 3 && choices.length) {
     const index = Math.floor(random(s) * choices.length)
     s.pending.push(choices.splice(index, 1)[0])
@@ -195,6 +213,27 @@ export function chooseTalent(run: Run, id: Talent) {
   if (id === 'meal') {
     p.hunger = p.thirst = 100
     p.pack.water++
+  }
+  if (id === 'restore') {
+    p.pack.scrap += 8
+    const damaged = s.structures.filter(o => o.hp > 0 && o.hp < o.maxHp && dist2(p,o) <= 13 * 13)
+    damaged.sort((a,b) => dist2(a,p) - dist2(b,p))
+    for (const obj of damaged.slice(0,3)) {
+      obj.hp = Math.min(obj.maxHp, obj.hp + 65)
+      effect(run, obj, 'heal', { color: 0x86eace })
+    }
+  }
+  if (id === 'detox') {
+    p.bleedingUntil = p.infection = 0
+    p.pack.serum++
+  }
+  if (id === 'regroup') {
+    p.stamina = 100
+    p.dodgeReady = p.skillReady = s.time
+  }
+  if (id === 'diversion') {
+    hazard(s, 'decoy', p, p, 0, .5, 0, 6)
+    effect(run, p, 'nova', { cue: 'wave', color: 0xff9f48 })
   }
   s.pending = []
   notice(s, 'Lv.' + p.level + ' · ' + talents[id][0])
@@ -253,6 +292,7 @@ export function collect(run: Run, dt: number) {
 
 export function updateSurvival(s: RunState, dt: number) {
   const p = s.player
+  if (s.torch && s.torch.expires <= s.time) s.torch = null
   const activity = p.sprint ? 1.4 : p.moving ? 1 : .72
   const multiplier = s.defense ? .42 : 1
   p.hunger = Math.max(0, p.hunger - dt * activity * multiplier * .33)

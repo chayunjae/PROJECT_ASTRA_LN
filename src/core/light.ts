@@ -15,7 +15,9 @@ export function sight(s: RunState, indoor: boolean) {
   const p = s.player
   const base = 16.4 - dark * 13.6 - (s.weather === 'fog' ? 3 : 0)
   const bonus = (p.light || p.vehicle ? 8.5 * dark : 0) + (p.talents.includes('nightVision') ? 4 : 0) + (p.job === 'police' ? 1.5 : 0)
-  return Math.max(2.3, base + bonus)
+  const torch = s.torch
+  const pool = torch && torch.expires>s.time ? clamp((7.5-Math.sqrt(dist2(p,torch)))/3) : 0
+  return Math.max(2.3, base + bonus + pool * dark * (p.light ? 2 : 6.5))
 }
 
 export function threat(s: RunState) {

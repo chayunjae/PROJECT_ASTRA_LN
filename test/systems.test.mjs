@@ -8,7 +8,7 @@ import { spawnEnemy, advanceEnemies } from '../src/core/enemyAI.ts'
 import { attack, skill, hazards, damageProp, injure } from '../src/core/combat.ts'
 import { construct, recruit, trade, interact, service, quest, spawnPerson, updateCommunity } from '../src/core/community.ts'
 import { freshState } from '../src/core/state.ts'
-import { chooseTalent, craft, gainWeapon, grantXp, selectWeapon, startReload, updateReload, useItem } from '../src/core/progression.ts'
+import { chooseTalent, craft, gainWeapon, grantXp, heal, selectWeapon, startReload, updateReload, useItem } from '../src/core/progression.ts'
 import { checkDeath, updateDirector } from '../src/core/director.ts'
 import { dist, dist2 } from '../src/core/math.ts'
 
@@ -274,4 +274,34 @@ test('ten enemy types and three bosses take real AI and combat steps', () => {
     assert.ok(dist2(e,old) > .001 || e.actionAt >= 0 || s.hazards.length > 0,kind)
     assert.ok(s.player.hp < s.player.maxHp || e.actionAt >= 0 || e.hp === 0,kind)
   }
+})
+
+test('lethal damage resolves before passive healing or a simultaneous field-care level', () => {
+  const sim = Simulation.start({ ...start, job:'doctor', mode:'defense', stage:2 })
+  const s = sim.state, p = s.player
+  p.hp = 0
+  heal(p, 5)
+  assert.equal(p.hp, 0)
+  sim.step()
+  assert.equal(s.defense.revives, 2)
+  assert.equal(p.hp, p.maxHp)
+  p.talents.push('fieldCare')
+  p.hp = 0
+  grantXp(sim, p.nextXp)
+  assert.equal(p.hp, 0)
+  sim.step()
+  assert.equal(s.defense.revives, 1)
+  assert.equal(p.hp, p.maxHp)
+  assert.equal(s.pending.length, 3)
+  chooseTalent(sim, s.pending[1])
+  p.hp = .001
+  p.infection = 100
+  sim.step()
+  assert.equal(s.defense.revives, 0)
+  assert.equal(p.hp, p.maxHp)
+  p.hp = 0
+  sim.step()
+  assert.equal(s.status, 'lost')
+  assert.equal(p.action, 'death')
+  assert.equal(p.hp, 0)
 })

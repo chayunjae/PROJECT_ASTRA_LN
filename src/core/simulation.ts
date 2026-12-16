@@ -5,6 +5,7 @@ import { interact, populate, updateCommunity } from './community.ts'
 import { checkDeath, spawnOnRing, startWave, updateDirector } from './director.ts'
 import { advanceEnemies, spawnEnemy } from './enemyAI.ts'
 import { clamp, direction, facing, nearest, offset, origin, unit, type Point } from './math.ts'
+import { supplyCall } from './radio.ts'
 import { Navigation } from './navigation.ts'
 import { collect, hazard, startReload, updateSurvival, useItem } from './progression.ts'
 import { effect, freshState, notice, type Effect, type Run, type RunState, type StartOptions } from './state.ts'
@@ -19,7 +20,7 @@ export interface Controls {
   sprint: boolean
 }
 
-export type InstantAction = 'dodge' | 'skill' | 'interact' | 'reload' | 'heal' | 'throw' | 'light' | 'wave'
+export type InstantAction = 'dodge' | 'skill' | 'interact' | 'reload' | 'heal' | 'throw' | 'light' | 'wave' | 'supply' | 'torch'
 export const idle: Controls = { move: origin, focus: false, sprint: false }
 
 function movePlayer(run: Run, input: Controls, dt: number) {
@@ -113,7 +114,7 @@ export class Simulation implements Run {
     return sim
   }
 
-  act(action: InstantAction, input: Controls = idle): number | undefined {
+  act(action: InstantAction, input: Controls = idle): number | {signal:number} | undefined {
     const s = this.state
     const p = s.player
     if (s.status !== 'playing' || s.pending.length) return
@@ -130,6 +131,7 @@ export class Simulation implements Run {
       case 'skill': skill(this); break
       case 'interact': return interact(this)
       case 'reload': startReload(this); break
+      case 'torch': useItem(this, 'torch'); break
       case 'heal': useItem(this, 'medkit'); break
       case 'throw': {
         const aim = input.aim ?? nearest(p, s.enemies, 9, e => e.hp > 0) ?? offset(p, direction(p.dir), 5)
@@ -141,16 +143,26 @@ export class Simulation implements Run {
         effect(this, p, 'sound', { cue: 'interact' })
         break
       case 'wave': startWave(this); break
+      case 'supply': supplyCall(this); break
     }
   }
 
   step(input: Controls = idle) {
     const s = this.state
-    if (s.status !== 'playing' || s.pending.length > 0) return
+    if (s.status !== 'playing') return
+    if (s.player.hp <= 0) {
+      checkDeath(this)
+      return
+    }
+    if (s.pending.length > 0) return
     const dt = stepSeconds
     s.time += dt
     movePlayer(this, input, dt)
     updateSurvival(s, dt)
+    if (s.player.hp <= 0) {
+      checkDeath(this)
+      return
+    }
     updateCommunity(this, dt)
     attack(this, input.focus ? input.aim : undefined)
     defenders(this)

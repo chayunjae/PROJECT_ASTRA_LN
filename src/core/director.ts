@@ -1,5 +1,6 @@
 import { districts, stages, type Weather } from '../data/districts.ts'
 import { bosses, commonEnemies, isBoss, type Boss, type EnemyKind } from '../data/infected.ts'
+import { approaches, entrances } from '../data/fronts.ts'
 import { roleIds } from '../data/items.ts'
 import { populate, spawnPerson } from './community.ts'
 import { spawnEnemy } from './enemyAI.ts'
@@ -94,6 +95,17 @@ function end(run: Run, won: boolean, reason: string) {
   effect(run, s.player, 'sound', { cue: won ? 'clear' : 'fail' })
 }
 
+// Predictable main approaches let survivors commit supplies to an exposed street.
+function fromRoad(run:Run, kind:EnemyKind, index:number) {
+  const s=run.state
+  const lanes=approaches(s.stage,s.defense!.wave)
+  const road=entrances[lanes[index%lanes.length]]
+  const across=(random(s)-.5)*4.4
+  const along=16+random(s)*3
+  const enemy=spawnEnemy(run,kind,{x:road.x*along-road.z*across,z:road.z*along+road.x*across})
+  return enemy ?? spawnOnRing(run,kind,origin,17)
+}
+
 export function startWave(run: Run) {
   const s = run.state
   const d = s.defense
@@ -106,7 +118,7 @@ export function startWave(run: Run) {
   let boss: Boss | undefined
   if (mission.goal === 'last' && d.wave > 2) boss = bosses[d.wave - 3]
   else if (d.wave === mission.waves) boss = mission.boss
-  if (boss && !spawnOnRing(run, boss, origin, 15)) spawnEnemy(run, boss, { x: 0, z: 16 })
+  if (boss && !fromRoad(run, boss, 0)) spawnEnemy(run, boss, { x: 0, z: 16 })
   notice(s, d.wave + '차 공세 · 접근하는 무리를 저지하세요')
   effect(run, s.player, 'sound', { cue: 'wave' })
   return true
@@ -134,7 +146,7 @@ function defenseDirector(run: Run) {
     const size = Math.min(d.left, 2 + Math.floor(d.wave / 2))
     for (let i = 0; i < size; i++) {
       const kind = random(s) < .55 ? 'infected' : pick(s, mission.threats)
-      if (spawnOnRing(run, kind, origin, 15.5 + s.stage * .4)) d.left--
+      if (fromRoad(run,kind,d.left-1)) d.left--
     }
     s.nextSpawn = s.time + Math.max(.71, 1.84 - d.wave * .12 - s.stage * .09)
   }
@@ -193,6 +205,10 @@ export function updateDirector(run: Run, dt: number) {
   const s = run.state
   const p = s.player
   s.clock = (s.clock + dt / 25) % 24
+  if(s.waypoint && dist2(s.waypoint,p)<1.35**2) {
+    notice(s,'목적지 도착 · '+s.waypoint.label)
+    s.waypoint=null
+  }
   if (!s.defense) {
     const district = districtAt(p.x, p.z)
     if (s.district !== district) {

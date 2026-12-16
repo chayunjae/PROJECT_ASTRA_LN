@@ -66,6 +66,8 @@ export function restore(save: Snapshot): RunState {
   const base = freshState({ mode: s.mode, seed: s.seed, stage: s.stage, job: s.job, look: s.look })
   return {
     ...base, ...s,
+    // Keep existing rooms traversable for saves made before solid furniture shipped.
+    roomLayout: s.roomLayout === 1 ? 1 : 0,
     player: {
       ...base.player, ...s.player,
       loaded: { ...base.player.loaded, ...s.player.loaded },

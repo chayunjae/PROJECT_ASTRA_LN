@@ -1,4 +1,6 @@
+import { isFurniture, roomPlan, furniture, type Furniture } from '../data/interiors.ts'
 import { districts, stages, landmarks, localSites, siteBounds, type Landmark, type BuildingKind, type District, type PropKind } from '../data/districts.ts'
+import { frequencies, receiver } from '../data/signals.ts'
 import { clamp, dist2, hash, pick, random, sq, type Point } from './math.ts'
 import type { RunState } from './state.ts'
 
@@ -46,16 +48,16 @@ export function overlaps(p: Point, radius: number, box: Box) {
   return dx * dx + dz * dz < radius * radius
 }
 
-const propBounds: Record<PropKind, [number, number, number]> = {
+const propBounds: Record<Exclude<PropKind,Furniture>, [number, number, number]> = {
   car: [.94, 2.12, 0], van: [1, 2.3, 0], crate: [.44, .44, 24], drum: [.34, .34, 19],
   lamp: [.13, .13, 0], hydrant: [.2, .2, 0], bin: [.48, .34, 21], barrier: [1.1, .25, 42],
   tree: [.31, .31, 0], bench: [.8, .3, 26], kiosk: [.41, .46, 32],
-  cone: [0, 0, 0], fence: [1.25, .12, 66],
+  radio: [.51, .34, 0], cone: [0, 0, 0], fence: [1.25, .12, 66],
 }
 
 export function destructible(prop: Prop) { return prop.hp > 0 }
 export function isVehicle(prop: Prop) { return prop.kind === 'car' || prop.kind === 'van' }
-export function searchable(prop: Prop) { return ['crate', 'kiosk', 'bin'].includes(prop.kind) }
+export function searchable(prop: Prop) { return isFurniture(prop.kind) || ['crate', 'kiosk', 'bin'].includes(prop.kind) }
 
 function generateBlock(s: RunState, col: number, row: number): Block {
   const x = (col + .5) * cellSize
@@ -74,7 +76,9 @@ function generateBlock(s: RunState, col: number, row: number): Block {
   if (s.defense && start && row === 0) building = s.stage % 2 === 0 && col === 0 ? 'warehouse' : null
   if (!start && random(stream) < .12) building = null
 
+  const signal = s.defense ? -1 : frequencies.findIndex(f=>f.col===col && f.row===row)
   const site = s.defense && home ? landmarks[s.stage] :
+    signal===1 ? 'freight' : signal===2 ? 'infirmary' :
     !start && !building && seed%4!==0 ? localSites[district][(seed>>>5)%2] : undefined
   if (site) building = null
   const block: Block = {
@@ -84,7 +88,7 @@ function generateBlock(s: RunState, col: number, row: number): Block {
     block.solids.push({ x: x + dx, z: z + dz, halfX, halfZ })
   }
   const add = (kind: PropKind, dx: number, dz: number, side = false, indoor = false) => {
-    const [width, depth, hp] = propBounds[kind]
+    const [width, depth, hp] = isFurniture(kind) ? [furniture[kind].halfX,furniture[kind].halfZ,0] : propBounds[kind]
     const obj: Prop = { id: block.id + ':' + block.props.length, kind, x: x + dx, z: z + dz,
       halfX: side ? depth : width, halfZ: side ? width : depth, hp,
       yaw: side ? Math.PI / 2 : 0, variant: Math.floor(random(stream) * 13), indoor }
@@ -134,6 +138,18 @@ function generateBlock(s: RunState, col: number, row: number): Block {
   if (depot || random(stream) < .48) add('barrier', 1.5, -7.13)
   if (!start && random(stream) < .68) add('fence', -7.1, -2.4, true)
   if (!s.defense && depot) add('crate', -7.25, 7.2)
+  if (signal!==-1) {
+    const at=receiver(signal)
+    add('radio',at.x-x,at.z-z)
+  }
+  // Append after outdoor objects so old IDs for cars, supplies and damage stay stable.
+  if (building && s.roomLayout) {
+    const [main,secondary]=roomPlan[building]
+    add(main, 2.32, -3.02, false, true)
+    add(secondary, -3.78, 2.09, true, true)
+    solid(1.39, -5.64, 3.15, .31)
+    solid(-5.64, -1.39, .31, 3.15)
+  }
   return block
 }
 
